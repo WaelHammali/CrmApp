@@ -1,0 +1,32 @@
+@model IEnumerable<Opportunity>
+@{ ViewData["Title"] = "Pipeline"; }
+<h1>Sales pipeline</h1>
+<p class="text-muted">To add an opportunity, open a client.</p>
+<div class="pipeline">
+    @foreach (var stage in Opportunity.Stages)
+    {
+        var deals = Model.Where(o => o.Stage == stage).ToList();
+        <section class="stage">
+            <h2 class="h6">@stage (@deals.Count)</h2>
+            <div class="text-muted small mb-2">@deals.Sum(o => o.Amount).ToString("N2")</div>
+            @foreach (var o in deals)
+            {
+                <div class="card card-body p-2 mb-2">
+                    <a asp-action="Edit" asp-route-id="@o.Id">@o.Title</a>
+                    <div class="small">@o.ClientName</div>
+                    <strong>@o.Amount.ToString("N2")</strong>
+                    <div class="small text-muted">@o.OwnerName</div>
+                    <form asp-action="Move" asp-route-id="@o.Id" method="post" class="d-flex gap-1 mt-2">
+                        <select name="stage" class="form-select form-select-sm" aria-label="Stage">
+                            @foreach (var s in Opportunity.Stages)
+                            {
+                                <option selected="@(s == o.Stage)">@s</option>
+                            }
+                        </select>
+                        <button class="btn btn-sm btn-outline-primary">Move</button>
+                    </form>
+                </div>
+            }
+        </section>
+    }
+</div>

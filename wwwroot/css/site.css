@@ -1,0 +1,7 @@
+body { font-size: .95rem; }
+.card { border: 0; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+.table { box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+.pipeline { display: flex; gap: .75rem; overflow-x: auto; padding-bottom: 1rem; align-items: flex-start; }
+.stage { flex: 0 0 13rem; background: #e9ecef; border-radius: .5rem; padding: .75rem; }
+.stage-label { width: 9rem; }
+.stage-total { width: 7rem; text-align: right; }

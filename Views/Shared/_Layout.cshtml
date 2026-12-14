@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - CRM</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="bg-light">
+<nav class="navbar navbar-expand navbar-dark bg-dark mb-4">
+    <div class="container">
+        <a class="navbar-brand" href="/">CRM</a>
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <ul class="navbar-nav me-auto">
+                <li class="nav-item"><a class="nav-link" asp-controller="Clients" asp-action="Index">Clients</a></li>
+                <li class="nav-item"><a class="nav-link" asp-controller="Opportunities" asp-action="Index">Pipeline</a></li>
+                <li class="nav-item"><a class="nav-link" asp-controller="Activities" asp-action="Index">Tasks</a></li>
+                @if (User.IsInRole("Admin"))
+                {
+                    <li class="nav-item"><a class="nav-link" asp-controller="Users" asp-action="Index">Users</a></li>
+                }
+            </ul>
+            <a class="navbar-text me-3" asp-controller="Account" asp-action="ChangePassword">@User.Identity.Name</a>
+            <form asp-controller="Account" asp-action="Logout" method="post">
+                <button class="btn btn-sm btn-outline-light">Sign out</button>
+            </form>
+        }
+    </div>
+</nav>
+<main class="container">
+    @if (TempData["Message"] is string message)
+    {
+        <div class="alert alert-success">@message</div>
+    }
+    @RenderBody()
+</main>
+<script src="~/lib/jquery/dist/jquery.min.js"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

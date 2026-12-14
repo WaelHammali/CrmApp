@@ -1,0 +1,29 @@
+@model IEnumerable<Activity>
+<table class="table bg-white">
+    <thead><tr><th>Due</th><th>Type</th><th>Subject</th><th>Client</th><th>Assigned to</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var a in Model)
+    {
+        <tr class="@(a.IsOverdue ? "table-danger" : "")">
+            <td>@a.DueDate.ToString("MMM d, yyyy")</td>
+            <td>@a.Type</td>
+            <td><a asp-controller="Activities" asp-action="Edit" asp-route-id="@a.Id">@a.Subject</a></td>
+            <td><a asp-controller="Clients" asp-action="Details" asp-route-id="@a.ClientId">@a.ClientName</a></td>
+            <td>@a.AssignedName</td>
+            <td>
+                @if (a.IsDone)
+                {
+                    <span class="badge text-bg-success">Done</span>
+                }
+                else
+                {
+                    <form asp-controller="Activities" asp-action="Complete" asp-route-id="@a.Id" method="post">
+                        <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+                        <button class="btn btn-sm btn-outline-success">Mark done</button>
+                    </form>
+                }
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>

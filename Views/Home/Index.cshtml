@@ -1,0 +1,29 @@
+@model Dashboard
+@{
+    ViewData["Title"] = "Dashboard";
+    var open = Model.Stages.Where(s => s.Stage is not ("Won" or "Lost")).Sum(s => s.Total);
+    var won = Model.Stages.First(s => s.Stage == "Won").Total;
+    var max = Math.Max(1, Model.Stages.Max(s => s.Total));
+}
+<h1 class="mb-3">Dashboard</h1>
+<div class="row g-3 mb-4">
+    @foreach (var (label, value) in new[] {
+        ("Clients", Model.Stats.Clients.ToString("N0")), ("Contacts", Model.Stats.Contacts.ToString("N0")),
+        ("Open pipeline", open.ToString("N0")), ("Won", won.ToString("N0")) })
+    {
+        <div class="col-6 col-md-3"><div class="card card-body"><div class="text-muted">@label</div><div class="fs-2">@value</div></div></div>
+    }
+</div>
+<div class="card card-body mb-4">
+    <h2 class="h5">Amount by stage</h2>
+    @foreach (var s in Model.Stages)
+    {
+        <div class="d-flex align-items-center gap-2 mb-2">
+            <div class="stage-label">@s.Stage (@s.Count)</div>
+            <div class="progress flex-grow-1"><div class="progress-bar" style="width:@((int)(s.Total * 100 / max))%"></div></div>
+            <div class="stage-total">@s.Total.ToString("N0")</div>
+        </div>
+    }
+</div>
+<h2 class="h5">My open tasks</h2>
+<partial name="_ActivityTable" model="Model.MyTasks" />

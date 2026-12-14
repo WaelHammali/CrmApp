@@ -1,0 +1,13 @@
+@model IEnumerable<User>
+@{ ViewData["Title"] = "Users"; }
+<div class="d-flex justify-content-between mb-3"><h1>Users</h1><a class="btn btn-primary align-self-center" asp-action="Create">New user</a></div>
+<table class="table table-striped bg-white">
+    <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var u in Model)
+    {
+        <tr><td>@u.FullName</td><td>@u.Email</td><td>@u.Role</td><td>@(u.IsActive ? "Active" : "Disabled")</td>
+            <td><a asp-action="Edit" asp-route-id="@u.Id">Edit</a></td></tr>
+    }
+    </tbody>
+</table>

@@ -1,0 +1,11 @@
+@model IEnumerable<Activity>
+@{ ViewData["Title"] = "Tasks"; var all = (bool)ViewData["All"]!; }
+<div class="d-flex justify-content-between mb-3">
+    <h1>Open tasks</h1>
+    <div class="btn-group align-self-center">
+        <a class="btn btn-outline-primary @(all ? "" : "active")" asp-action="Index">Mine</a>
+        <a class="btn btn-outline-primary @(all ? "active" : "")" asp-action="Index" asp-route-all="true">Everyone</a>
+    </div>
+</div>
+<p class="text-muted">To add a task, open a client. Overdue tasks are shown in red.</p>
+<partial name="_ActivityTable" model="Model" />
