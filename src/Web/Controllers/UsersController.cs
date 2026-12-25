@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace CrmApp.Controllers;
 
 [Authorize(Roles = Roles.Admin)]
-public class UsersController(IdentityClient identity) : Controller
+public class UsersController(IIdentityClient identity) : Controller
 {
     public async Task<IActionResult> Index() => View(await identity.GetAllAsync());
 

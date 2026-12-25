@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace CrmApp.Controllers;
 
-public class ContactsController(CrmClient crm) : Controller
+public class ContactsController(ICrmClient crm) : Controller
 {
     [HttpGet]
     public async Task<IActionResult> Create(int clientId) =>

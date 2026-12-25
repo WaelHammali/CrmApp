@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace CrmApp.Controllers;
 
-public class HomeController(CrmClient crm) : Controller
+public class HomeController(ICrmClient crm) : Controller
 {
     public async Task<IActionResult> Index()
     {

@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace CrmApp.Controllers;
 
-public class OpportunitiesController(CrmClient crm, IdentityClient identity) : Controller
+public class OpportunitiesController(ICrmClient crm, IIdentityClient identity) : Controller
 {
     public async Task<IActionResult> Index()
     {

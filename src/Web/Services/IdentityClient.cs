@@ -5,7 +5,7 @@ namespace CrmApp.Services;
 
 // All calls go through the Dapr sidecar via service invocation (app-id "identity").
 // The Identity service enforces, at its sidecar, that only "web" may call it.
-public class IdentityClient(DaprClient dapr)
+public class IdentityClient(DaprClient dapr) : IIdentityClient
 {
     private const string AppId = "identity";
 

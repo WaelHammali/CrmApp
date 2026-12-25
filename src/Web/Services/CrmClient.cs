@@ -5,7 +5,7 @@ namespace CrmApp.Services;
 
 // All calls go through the Dapr sidecar via service invocation (app-id "crm").
 // The CRM service enforces, at its sidecar, that only "web" may call it.
-public class CrmClient(DaprClient dapr)
+public class CrmClient(DaprClient dapr) : ICrmClient
 {
     private const string AppId = "crm";
 

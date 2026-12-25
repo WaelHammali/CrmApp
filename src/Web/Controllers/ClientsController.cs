@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace CrmApp.Controllers;
 
-public class ClientsController(CrmClient crm, IdentityClient identity) : Controller
+public class ClientsController(ICrmClient crm, IIdentityClient identity) : Controller
 {
     public async Task<IActionResult> Index(string? q)
     {

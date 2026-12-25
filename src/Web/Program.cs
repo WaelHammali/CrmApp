@@ -10,8 +10,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews(o => o.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
 builder.Services.AddDaprClient();
-builder.Services.AddScoped<IdentityClient>();
-builder.Services.AddScoped<CrmClient>();
+builder.Services.AddScoped<IIdentityClient, IdentityClient>();
+builder.Services.AddScoped<ICrmClient, CrmClient>();
 
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(o =>
 {
@@ -21,7 +21,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     // A user who is deactivated, changes role or gets a new password is signed out on the next request.
     o.Events.OnValidatePrincipal = async ctx =>
     {
-        var identity = ctx.HttpContext.RequestServices.GetRequiredService<IdentityClient>();
+        var identity = ctx.HttpContext.RequestServices.GetRequiredService<IIdentityClient>();
         var id = int.TryParse(ctx.Principal?.FindFirstValue(ClaimTypes.NameIdentifier), out var n) ? n : 0;
         var stamp = await identity.GetStampAsync(id);
         if (stamp is null || !stamp.IsActive || !ctx.Principal!.IsInRole(stamp.Role)

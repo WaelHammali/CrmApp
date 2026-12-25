@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.RateLimiting;
 
 namespace CrmApp.Controllers;
 
-public class AccountController(IdentityClient identity) : Controller
+public class AccountController(IIdentityClient identity) : Controller
 {
     // First launch only: creates the first administrator.
     [AllowAnonymous, HttpGet]

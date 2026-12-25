@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace CrmApp.Controllers;
 
-public class ActivitiesController(CrmClient crm, IdentityClient identity) : Controller
+public class ActivitiesController(ICrmClient crm, IIdentityClient identity) : Controller
 {
     private int CurrentUserId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
