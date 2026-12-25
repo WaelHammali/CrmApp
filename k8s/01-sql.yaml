@@ -1,0 +1,67 @@
+# SQL Server for all three services. One instance, three logical databases (per db/*.sql),
+# same pattern as local dev (a single Docker container, multiple databases) — each service
+# still only ever touches its own database, enforced by application code, not by this manifest.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: sql-data
+  namespace: crmapp
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sql
+  namespace: crmapp
+spec:
+  replicas: 1
+  strategy: { type: Recreate } # a single PVC can't be mounted by two pods at once during a rollout
+  selector:
+    matchLabels: { app: sql }
+  template:
+    metadata:
+      labels: { app: sql }
+    spec:
+      containers:
+        - name: sql
+          image: mcr.microsoft.com/mssql/server:2022-latest
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: ACCEPT_EULA
+              value: "Y"
+            - name: MSSQL_PID
+              value: "Developer"
+            - name: MSSQL_SA_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: sql-secret, key: sa-password }
+          ports:
+            - containerPort: 1433
+          volumeMounts:
+            - name: data
+              mountPath: /var/opt/mssql
+          readinessProbe:
+            tcpSocket: { port: 1433 }
+            initialDelaySeconds: 15
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket: { port: 1433 }
+            initialDelaySeconds: 30
+            periodSeconds: 15
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: sql-data }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sql
+  namespace: crmapp
+spec:
+  selector: { app: sql }
+  ports:
+    - port: 1433
+      targetPort: 1433

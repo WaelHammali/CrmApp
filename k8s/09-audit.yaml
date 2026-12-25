@@ -1,0 +1,49 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: audit
+  namespace: crmapp
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: audit }
+  template:
+    metadata:
+      labels: { app: audit }
+      annotations:
+        dapr.io/enabled: "true"
+        dapr.io/app-id: "audit"
+        dapr.io/app-port: "8080"
+        dapr.io/config: "audit-config"
+    spec:
+      containers:
+        - name: audit
+          image: crmapp-audit:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          env:
+            - name: ConnectionStrings__Default
+              value: "Server=sql,1433;Database=CrmApp_Audit;User Id=sa;TrustServerCertificate=True"
+            - name: SA_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: sql-secret, key: sa-password }
+          readinessProbe:
+            httpGet: { path: /health, port: 8080 }
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /health, port: 8080 }
+            initialDelaySeconds: 15
+            periodSeconds: 15
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: audit
+  namespace: crmapp
+spec:
+  selector: { app: audit }
+  ports:
+    - port: 8080
+      targetPort: 8080

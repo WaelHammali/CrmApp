@@ -1,0 +1,38 @@
+# Applies db/{identity,crm,audit}.sql (same files used for local dev) once SQL is reachable.
+# Idempotent (every script is IF NOT EXISTS / IF DB_ID IS NULL), so safe to re-run on every
+# deploy — it never drops or overwrites existing data.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: sql-schema-init
+  namespace: crmapp
+spec:
+  backoffLimit: 10
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: sqlcmd
+          image: mcr.microsoft.com/mssql/server:2022-latest
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: SA_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: sql-secret, key: sa-password }
+          command: ["/bin/bash", "-c"]
+          args:
+            - |
+              set -e
+              until /opt/mssql-tools18/bin/sqlcmd -C -S sql -U sa -P "$SA_PASSWORD" -Q "SELECT 1" > /dev/null 2>&1; do
+                echo "Waiting for SQL Server..."; sleep 3
+              done
+              for f in /schema/identity.sql /schema/crm.sql /schema/audit.sql; do
+                echo "Applying $f"
+                /opt/mssql-tools18/bin/sqlcmd -C -S sql -U sa -P "$SA_PASSWORD" -i "$f"
+              done
+          volumeMounts:
+            - name: schema
+              mountPath: /schema
+      volumes:
+        - name: schema
+          configMap: { name: sql-schema }

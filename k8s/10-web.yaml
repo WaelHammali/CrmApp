@@ -1,0 +1,49 @@
+# Web is the only service reachable from outside the cluster: a NodePort here (paired with
+# kind's extraPortMappings in k8s/kind-cluster.yaml) so http://localhost:8080 on the host
+# reaches it. No Dapr config attached (see dapr.io/app-id "web" in the Configuration list,
+# web-config denies all inbound service invocation) — nothing should call Web over Dapr.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: crmapp
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: web }
+  template:
+    metadata:
+      labels: { app: web }
+      annotations:
+        dapr.io/enabled: "true"
+        dapr.io/app-id: "web"
+        dapr.io/app-port: "8080"
+        dapr.io/config: "web-config"
+    spec:
+      containers:
+        - name: web
+          image: crmapp-web:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          readinessProbe:
+            httpGet: { path: /health, port: 8080 }
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /health, port: 8080 }
+            initialDelaySeconds: 15
+            periodSeconds: 15
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+  namespace: crmapp
+spec:
+  type: NodePort
+  selector: { app: web }
+  ports:
+    - port: 8080
+      targetPort: 8080
+      nodePort: 30080

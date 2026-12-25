@@ -1,0 +1,97 @@
+# Access-control policies for Dapr service invocation between the 4 services, enforced here
+# because Kubernetes mode gets automatic mTLS from Dapr's Sentry component — so, unlike the
+# local self-hosted run (see dapr.yaml at the repo root), the caller's identity can actually
+# be verified and these policies are meaningful rather than blocking everyone.
+#
+# Dapr's operation-name wildcard only ever replaces exactly one path segment (e.g. "api/users/*"
+# matches "api/users/42" but NOT "api/users/42/stamp", and "api/*" does not match
+# "api/users/any" either) — confirmed empirically against Dapr 1.19.3. So every route Web
+# actually calls is listed explicitly below, one wildcard per path-parameter segment, rather
+# than relying on a single catch-all pattern.
+apiVersion: dapr.io/v1alpha1
+kind: Configuration
+metadata:
+  name: identity-config
+  namespace: crmapp
+spec:
+  accessControl:
+    defaultAction: deny
+    trustDomain: "public"
+    policies:
+      - appId: web
+        defaultAction: deny
+        trustDomain: "public"
+        namespace: "crmapp"
+        operations:
+          - { name: health, httpVerb: ["GET"], action: allow }
+          - { name: api/users/any, httpVerb: ["GET"], action: allow }
+          - { name: api/users, httpVerb: ["GET", "POST"], action: allow }
+          - { name: api/users/first-admin, httpVerb: ["POST"], action: allow }
+          - { name: api/users/verify, httpVerb: ["POST"], action: allow }
+          - { name: api/users/*, httpVerb: ["GET", "PUT"], action: allow }
+          - { name: api/users/*/stamp, httpVerb: ["GET"], action: allow }
+          - { name: api/users/*/tokens, httpVerb: ["GET", "POST"], action: allow }
+          - { name: api/users/*/tokens/*/revoke, httpVerb: ["POST"], action: allow }
+---
+apiVersion: dapr.io/v1alpha1
+kind: Configuration
+metadata:
+  name: crm-config
+  namespace: crmapp
+spec:
+  accessControl:
+    defaultAction: deny
+    trustDomain: "public"
+    policies:
+      - appId: web
+        defaultAction: deny
+        trustDomain: "public"
+        namespace: "crmapp"
+        operations:
+          - { name: health, httpVerb: ["GET"], action: allow }
+          - { name: api/dashboard/stats, httpVerb: ["GET"], action: allow }
+          - { name: api/clients, httpVerb: ["GET", "POST"], action: allow }
+          - { name: api/clients/*, httpVerb: ["GET", "PUT", "DELETE"], action: allow }
+          - { name: api/clients/*/contacts, httpVerb: ["GET"], action: allow }
+          - { name: api/clients/*/opportunities, httpVerb: ["GET"], action: allow }
+          - { name: api/clients/*/activities, httpVerb: ["GET"], action: allow }
+          - { name: api/contacts, httpVerb: ["POST"], action: allow }
+          - { name: api/contacts/*, httpVerb: ["GET", "PUT", "DELETE"], action: allow }
+          - { name: api/opportunities, httpVerb: ["GET", "POST"], action: allow }
+          - { name: api/opportunities/totals, httpVerb: ["GET"], action: allow }
+          - { name: api/opportunities/*, httpVerb: ["GET", "PUT"], action: allow }
+          - { name: api/opportunities/*/move, httpVerb: ["POST"], action: allow }
+          - { name: api/activities, httpVerb: ["GET", "POST"], action: allow }
+          - { name: api/activities/*, httpVerb: ["GET", "PUT"], action: allow }
+          - { name: api/activities/*/complete, httpVerb: ["POST"], action: allow }
+---
+# Web also reads the audit log (Admin area), so, unlike Phase 2's local-only draft, Audit must
+# allow Web's service-invocation calls too — it isn't invocation-only-via-pubsub anymore.
+apiVersion: dapr.io/v1alpha1
+kind: Configuration
+metadata:
+  name: audit-config
+  namespace: crmapp
+spec:
+  accessControl:
+    defaultAction: deny
+    trustDomain: "public"
+    policies:
+      - appId: web
+        defaultAction: deny
+        trustDomain: "public"
+        namespace: "crmapp"
+        operations:
+          - { name: health, httpVerb: ["GET"], action: allow }
+          - { name: api/audit, httpVerb: ["GET"], action: allow }
+---
+# Nothing should reach Web through Dapr service invocation; users reach it directly over HTTP.
+apiVersion: dapr.io/v1alpha1
+kind: Configuration
+metadata:
+  name: web-config
+  namespace: crmapp
+spec:
+  accessControl:
+    defaultAction: deny
+    trustDomain: "public"
