@@ -7,11 +7,15 @@
 }
 <h1 class="mb-3">Dashboard</h1>
 <div class="row g-3 mb-4">
-    @foreach (var (label, value) in new[] {
-        ("Clients", Model.Stats.Clients.ToString("N0")), ("Contacts", Model.Stats.Contacts.ToString("N0")),
-        ("Open pipeline", open.ToString("N0")), ("Won", won.ToString("N0")) })
+    @foreach (var (label, value, accent) in new[] {
+        ("Clients", Model.Stats.Clients.ToString("N0"), "#5b5bd6"), ("Contacts", Model.Stats.Contacts.ToString("N0"), "#0ea5a0"),
+        ("Open pipeline", open.ToString("N0"), "#f59e0b"), ("Won", won.ToString("N0"), "#16a34a") })
     {
-        <div class="col-6 col-md-3"><div class="card card-body"><div class="text-muted">@label</div><div class="fs-2">@value</div></div></div>
+        <div class="col-6 col-md-3">
+            <div class="card card-body" style="border-left:4px solid @accent">
+                <div class="text-muted">@label</div><div class="fs-2">@value</div>
+            </div>
+        </div>
     }
 </div>
 <div class="card card-body mb-4">
