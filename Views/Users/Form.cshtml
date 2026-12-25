@@ -32,4 +32,46 @@
     }
     <button class="btn btn-primary">Save</button>
 </form>
+
+@if (Model.Id != 0)
+{
+    var userTokens = (IEnumerable<ApiToken>)ViewData["Tokens"]!;
+    <h2 class="h5 mt-4">Access tokens</h2>
+    @if (TempData["NewToken"] is string newToken)
+    {
+        <div class="alert alert-success">
+            <strong>New token (copy it now, it won't be shown again):</strong>
+            <div class="mt-1"><code>@newToken</code></div>
+        </div>
+    }
+    <table class="table bg-white mb-3">
+        <thead><tr><th>Label</th><th>Created</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var t in userTokens)
+        {
+            <tr>
+                <td>@t.Label</td>
+                <td>@t.CreatedAt.ToString("MMM d, yyyy")</td>
+                <td>@(t.IsActive ? "Active" : "Revoked")</td>
+                <td>
+                    @if (t.IsActive)
+                    {
+                        <form asp-action="RevokeToken" asp-route-id="@t.Id" asp-route-userId="@Model.Id" method="post" class="d-inline">
+                            <button class="btn btn-link btn-sm text-danger p-0">Revoke</button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+        @if (!userTokens.Any())
+        {
+            <tr><td colspan="4" class="text-muted">No tokens yet.</td></tr>
+        }
+        </tbody>
+    </table>
+    <form asp-action="GenerateToken" asp-route-userId="@Model.Id" method="post" class="d-flex gap-2 col-md-6">
+        <input name="label" class="form-control" placeholder="Token label (e.g. Zapier integration)" />
+        <button class="btn btn-outline-primary text-nowrap">Generate token</button>
+    </form>
+}
 @section Scripts { <partial name="_ValidationScriptsPartial" /> }

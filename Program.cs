@@ -16,6 +16,7 @@ builder.Services.AddScoped<ClientRepository>();
 builder.Services.AddScoped<ContactRepository>();
 builder.Services.AddScoped<OpportunityRepository>();
 builder.Services.AddScoped<ActivityRepository>();
+builder.Services.AddScoped<TokenRepository>();
 builder.Services.AddSingleton<IPasswordHasher<CrmApp.Models.User>, PasswordHasher<CrmApp.Models.User>>();
 
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(o =>

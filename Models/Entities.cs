@@ -19,6 +19,17 @@ public class User
     public DateTime CreatedAt { get; set; }
 }
 
+public class ApiToken
+{
+    public int Id { get; set; }
+    public int UserId { get; set; }
+    [Required, StringLength(100)] public string Label { get; set; } = "";
+    public string TokenHash { get; set; } = "";
+    public DateTime CreatedAt { get; set; }
+    public DateTime? RevokedAt { get; set; }
+    public bool IsActive => RevokedAt is null;
+}
+
 public class Client
 {
     public int Id { get; set; }
