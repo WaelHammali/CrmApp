@@ -1,0 +1,10 @@
+# Applied to the Web service's sidecar. Nothing should reach Web through Dapr
+# service invocation; users reach it directly over HTTP on its own port.
+apiVersion: dapr.io/v1alpha1
+kind: Configuration
+metadata:
+  name: web-config
+spec:
+  accessControl:
+    defaultAction: deny
+    trustDomain: "public"

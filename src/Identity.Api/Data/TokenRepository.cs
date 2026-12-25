@@ -1,8 +1,8 @@
 using System.Security.Cryptography;
-using CrmApp.Models;
 using Dapper;
+using Identity.Api.Models;
 
-namespace CrmApp.Data;
+namespace Identity.Api.Data;
 
 public class TokenRepository(Db db)
 {
@@ -14,14 +14,14 @@ public class TokenRepository(Db db)
     }
 
     // Returns the raw token; only this call ever sees it, since only the hash is stored.
-    public async Task<string> GenerateAsync(int userId, string label)
+    public async Task<(int Id, string Raw)> GenerateAsync(int userId, string label)
     {
         var raw = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
         var hash = Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(raw)));
         using var c = db.Open();
-        await c.ExecuteAsync(@"INSERT INTO ApiTokens (UserId, Label, TokenHash)
-                               VALUES (@userId, @label, @hash)", new { userId, label, hash });
-        return raw;
+        var id = await c.ExecuteScalarAsync<int>(@"INSERT INTO ApiTokens (UserId, Label, TokenHash)
+                               OUTPUT INSERTED.Id VALUES (@userId, @label, @hash)", new { userId, label, hash });
+        return (id, raw);
     }
 
     public async Task RevokeAsync(int id, int userId)

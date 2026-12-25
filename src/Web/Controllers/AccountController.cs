@@ -1,48 +1,45 @@
 using System.Security.Claims;
-using CrmApp.Data;
 using CrmApp.Models;
+using CrmApp.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 
 namespace CrmApp.Controllers;
 
-public class AccountController(UserRepository users, IPasswordHasher<User> hasher) : Controller
+public class AccountController(IdentityClient identity) : Controller
 {
     // First launch only: creates the first administrator.
     [AllowAnonymous, HttpGet]
     public async Task<IActionResult> Setup() =>
-        await users.AnyAsync() ? RedirectToAction(nameof(Login)) : View(new SetupModel());
+        await identity.AnyAsync() ? RedirectToAction(nameof(Login)) : View(new SetupModel());
 
     [AllowAnonymous, HttpPost]
     public async Task<IActionResult> Setup(SetupModel m)
     {
         if (!ModelState.IsValid) return View(m);
-        var user = new User { FullName = m.FullName, Email = m.Email };
-        user.PasswordHash = hasher.HashPassword(user, m.Password);
-        await users.AddFirstAdminAsync(user);
+        if (await identity.AnyAsync()) return RedirectToAction(nameof(Login));
+        await identity.CreateFirstAdminAsync(m.FullName, m.Email, m.Password);
         return RedirectToAction(nameof(Login));
     }
 
     [AllowAnonymous, HttpGet]
     public async Task<IActionResult> Login() =>
-        await users.AnyAsync() ? View(new LoginModel()) : RedirectToAction(nameof(Setup));
+        await identity.AnyAsync() ? View(new LoginModel()) : RedirectToAction(nameof(Setup));
 
     [AllowAnonymous, HttpPost, EnableRateLimiting("login")]
     public async Task<IActionResult> Login(LoginModel m, string? returnUrl)
     {
         if (!ModelState.IsValid) return View(m);
-        var user = await users.GetByEmailAsync(m.Email);
-        if (user is null || !user.IsActive ||
-            hasher.VerifyHashedPassword(user, user.PasswordHash, m.Password) == PasswordVerificationResult.Failed)
+        var result = await identity.VerifyAsync(m.Email, m.Password);
+        if (!result.Success || result.User is null)
         {
             ModelState.AddModelError("", "Wrong email or password.");
             return View(m);
         }
-        await SignInAsync(user);
+        await SignInAsync(result.User);
         return Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl) : RedirectToAction("Index", "Home");
     }
 
@@ -60,16 +57,19 @@ public class AccountController(UserRepository users, IPasswordHasher<User> hashe
     public async Task<IActionResult> ChangePassword(ChangePasswordModel m)
     {
         if (!ModelState.IsValid) return View(m);
-        var user = await users.GetByIdAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!));
+        var id = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var user = await identity.GetByIdAsync(id);
         if (user is null) return Challenge();
-        if (hasher.VerifyHashedPassword(user, user.PasswordHash, m.Current) == PasswordVerificationResult.Failed)
+        var check = await identity.VerifyAsync(user.Email, m.Current);
+        if (!check.Success)
         {
             ModelState.AddModelError(nameof(m.Current), "Current password is wrong.");
             return View(m);
         }
-        user.PasswordHash = hasher.HashPassword(user, m.New);
-        await users.UpdateAsync(user);
-        await SignInAsync(user);
+        var (ok, _, _) = await identity.UpdateAsync(user.Id, user.FullName, user.Email, user.Role, user.IsActive, m.New);
+        if (!ok) return Challenge();
+        var fresh = await identity.VerifyAsync(user.Email, m.New);
+        await SignInAsync(fresh.User!);
         TempData["Message"] = "Password changed.";
         return RedirectToAction("Index", "Home");
     }
@@ -84,7 +84,7 @@ public class AccountController(UserRepository users, IPasswordHasher<User> hashe
             new(ClaimTypes.NameIdentifier, user.Id.ToString()),
             new(ClaimTypes.Name, user.FullName),
             new(ClaimTypes.Role, user.Role),
-            new("stamp", user.PasswordHash[^16..])
+            new("stamp", user.PasswordStamp ?? "")
         };
         var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
         return HttpContext.SignInAsync(new ClaimsPrincipal(identity));

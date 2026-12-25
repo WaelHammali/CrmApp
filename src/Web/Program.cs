@@ -1,23 +1,17 @@
 using System.Security.Claims;
 using System.Threading.RateLimiting;
-using CrmApp.Data;
+using CrmApp.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews(o => o.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
-builder.Services.AddSingleton<Db>();
-builder.Services.AddScoped<UserRepository>();
-builder.Services.AddScoped<ClientRepository>();
-builder.Services.AddScoped<ContactRepository>();
-builder.Services.AddScoped<OpportunityRepository>();
-builder.Services.AddScoped<ActivityRepository>();
-builder.Services.AddScoped<TokenRepository>();
-builder.Services.AddSingleton<IPasswordHasher<CrmApp.Models.User>, PasswordHasher<CrmApp.Models.User>>();
+builder.Services.AddDaprClient();
+builder.Services.AddScoped<IdentityClient>();
+builder.Services.AddScoped<CrmClient>();
 
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(o =>
 {
@@ -27,11 +21,11 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     // A user who is deactivated, changes role or gets a new password is signed out on the next request.
     o.Events.OnValidatePrincipal = async ctx =>
     {
-        var users = ctx.HttpContext.RequestServices.GetRequiredService<UserRepository>();
+        var identity = ctx.HttpContext.RequestServices.GetRequiredService<IdentityClient>();
         var id = int.TryParse(ctx.Principal?.FindFirstValue(ClaimTypes.NameIdentifier), out var n) ? n : 0;
-        var user = await users.GetByIdAsync(id);
-        if (user is null || !user.IsActive || !ctx.Principal!.IsInRole(user.Role)
-            || ctx.Principal.FindFirstValue("stamp") != user.PasswordHash[^16..])
+        var stamp = await identity.GetStampAsync(id);
+        if (stamp is null || !stamp.IsActive || !ctx.Principal!.IsInRole(stamp.Role)
+            || ctx.Principal.FindFirstValue("stamp") != stamp.Stamp)
         {
             ctx.RejectPrincipal();
             await ctx.HttpContext.SignOutAsync();

@@ -1,0 +1,26 @@
+IF DB_ID('CrmApp_Identity') IS NULL CREATE DATABASE CrmApp_Identity;
+GO
+USE CrmApp_Identity;
+GO
+IF OBJECT_ID('Users') IS NULL
+CREATE TABLE Users (
+    Id           INT IDENTITY PRIMARY KEY,
+    FullName     NVARCHAR(100) NOT NULL,
+    Email        NVARCHAR(150) NOT NULL UNIQUE,
+    PasswordHash NVARCHAR(500) NOT NULL,
+    Role         NVARCHAR(20)  NOT NULL CHECK (Role IN ('Admin','User')),
+    IsActive     BIT NOT NULL DEFAULT 1,
+    CreatedAt    DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()
+);
+IF OBJECT_ID('ApiTokens') IS NULL
+CREATE TABLE ApiTokens (
+    Id         INT IDENTITY PRIMARY KEY,
+    UserId     INT NOT NULL REFERENCES Users(Id) ON DELETE CASCADE,
+    Label      NVARCHAR(100) NOT NULL,
+    TokenHash  NVARCHAR(64) NOT NULL UNIQUE,
+    CreatedAt  DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+    RevokedAt  DATETIME2 NULL
+);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_ApiTokens_UserId')
+CREATE INDEX IX_ApiTokens_UserId ON ApiTokens(UserId);
+GO

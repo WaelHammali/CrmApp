@@ -1,0 +1,38 @@
+# Local multi-app run for development (see README). No access-control Configuration is
+# attached here: Dapr's self-hosted mode doesn't run mTLS/Sentry by default, so sidecars
+# can't cryptographically prove their app-id to each other, and an appId-based
+# accessControl policy would end up denying every caller, including legitimate ones.
+# The same dapr/config-*.yaml policies ARE applied as Kubernetes Configuration resources
+# in k8s/ (Phase 4), where Dapr's control plane provides automatic mTLS, so they are
+# actually enforceable there.
+version: 1
+common:
+  resourcesPath: ./dapr/components
+apps:
+  - appID: identity
+    appDirPath: ./src/Identity.Api/
+    appPort: 5083
+    daprHTTPPort: 3501
+    daprGRPCPort: 50001
+    command: ["dotnet", "run", "--no-build"]
+
+  - appID: crm
+    appDirPath: ./src/Crm.Api/
+    appPort: 5084
+    daprHTTPPort: 3502
+    daprGRPCPort: 50002
+    command: ["dotnet", "run", "--no-build"]
+
+  - appID: audit
+    appDirPath: ./src/Audit.Api/
+    appPort: 5258
+    daprHTTPPort: 3503
+    daprGRPCPort: 50003
+    command: ["dotnet", "run", "--no-build"]
+
+  - appID: web
+    appDirPath: ./src/Web/
+    appPort: 5217
+    daprHTTPPort: 3500
+    daprGRPCPort: 50000
+    command: ["dotnet", "run", "--no-build"]

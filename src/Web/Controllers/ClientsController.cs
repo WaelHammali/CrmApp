@@ -1,24 +1,31 @@
-using CrmApp.Data;
 using CrmApp.Models;
+using CrmApp.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CrmApp.Controllers;
 
-public class ClientsController(ClientRepository clients, ContactRepository contacts,
-    OpportunityRepository deals, ActivityRepository activities) : Controller
+public class ClientsController(CrmClient crm, IdentityClient identity) : Controller
 {
     public async Task<IActionResult> Index(string? q)
     {
         ViewData["q"] = q;
-        return View(await clients.SearchAsync(q));
+        return View(await crm.SearchClientsAsync(q));
     }
 
     public async Task<IActionResult> Details(int id)
     {
-        var client = await clients.GetAsync(id);
-        return client is null ? NotFound() : View(new ClientDetails(client,
-            await contacts.ForClientAsync(id), await deals.ForClientAsync(id), await activities.ForClientAsync(id)));
+        var client = await crm.GetClientAsync(id);
+        if (client is null) return NotFound();
+        var contacts = await crm.ContactsForClientAsync(id);
+        var deals = await crm.OpportunitiesForClientAsync(id);
+        var tasks = await crm.ActivitiesForClientAsync(id);
+
+        var users = (await identity.GetAllAsync()).ToDictionary(u => u.Id, u => u.FullName);
+        foreach (var o in deals) o.OwnerName = users.GetValueOrDefault(o.OwnerId, "(unknown)");
+        foreach (var a in tasks) a.AssignedName = users.GetValueOrDefault(a.AssignedToId, "(unknown)");
+
+        return View(new ClientDetails(client, contacts, deals, tasks));
     }
 
     [HttpGet]
@@ -29,13 +36,14 @@ public class ClientsController(ClientRepository clients, ContactRepository conta
     {
         m.Id = 0;
         if (!ModelState.IsValid) return View("Form", m);
-        return RedirectToAction(nameof(Details), new { id = await clients.AddAsync(m) });
+        var created = await crm.AddClientAsync(m);
+        return RedirectToAction(nameof(Details), new { id = created.Id });
     }
 
     [HttpGet]
     public async Task<IActionResult> Edit(int id)
     {
-        var client = await clients.GetAsync(id);
+        var client = await crm.GetClientAsync(id);
         return client is null ? NotFound() : View("Form", client);
     }
 
@@ -44,14 +52,14 @@ public class ClientsController(ClientRepository clients, ContactRepository conta
     {
         m.Id = id;
         if (!ModelState.IsValid) return View("Form", m);
-        await clients.UpdateAsync(m);
+        await crm.UpdateClientAsync(id, m);
         return RedirectToAction(nameof(Details), new { id });
     }
 
     [HttpPost, Authorize(Roles = Roles.Admin)]
     public async Task<IActionResult> Delete(int id)
     {
-        await clients.DeleteAsync(id);
+        await crm.DeleteClientAsync(id);
         return RedirectToAction(nameof(Index));
     }
 }

@@ -1,12 +1,11 @@
-using CrmApp.Models;
+using Crm.Api.Models;
 using Dapper;
 
-namespace CrmApp.Data;
+namespace Crm.Api.Data;
 
 public class ActivityRepository(Db db)
 {
-    private const string Select = @"SELECT a.*, c.Name AS ClientName, u.FullName AS AssignedName
-        FROM Activities a JOIN Clients c ON c.Id = a.ClientId JOIN Users u ON u.Id = a.AssignedToId";
+    private const string Select = @"SELECT a.*, c.Name AS ClientName FROM Activities a JOIN Clients c ON c.Id = a.ClientId";
 
     // userId = null returns the open tasks of everyone.
     public async Task<IEnumerable<Activity>> OpenAsync(int? userId)
@@ -28,11 +27,11 @@ public class ActivityRepository(Db db)
         return await c.QuerySingleOrDefaultAsync<Activity>(Select + " WHERE a.Id = @id", new { id });
     }
 
-    public async Task AddAsync(Activity a)
+    public async Task<int> AddAsync(Activity a)
     {
         using var c = db.Open();
-        await c.ExecuteAsync(@"INSERT INTO Activities (ClientId, AssignedToId, Type, Subject, Notes, DueDate, IsDone)
-            VALUES (@ClientId, @AssignedToId, @Type, @Subject, @Notes, @DueDate, @IsDone)", a);
+        return await c.ExecuteScalarAsync<int>(@"INSERT INTO Activities (ClientId, AssignedToId, Type, Subject, Notes, DueDate, IsDone)
+            OUTPUT INSERTED.Id VALUES (@ClientId, @AssignedToId, @Type, @Subject, @Notes, @DueDate, @IsDone)", a);
     }
 
     public async Task UpdateAsync(Activity a)

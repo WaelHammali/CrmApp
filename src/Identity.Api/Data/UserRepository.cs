@@ -1,7 +1,7 @@
-using CrmApp.Models;
 using Dapper;
+using Identity.Api.Models;
 
-namespace CrmApp.Data;
+namespace Identity.Api.Data;
 
 public class UserRepository(Db db)
 {
@@ -29,11 +29,11 @@ public class UserRepository(Db db)
         return await c.QuerySingleOrDefaultAsync<User>("SELECT * FROM Users WHERE Email = @email", new { email });
     }
 
-    public async Task AddAsync(User u)
+    public async Task<int> AddAsync(User u)
     {
         using var c = db.Open();
-        await c.ExecuteAsync(@"INSERT INTO Users (FullName, Email, PasswordHash, Role, IsActive)
-                               VALUES (@FullName, @Email, @PasswordHash, @Role, @IsActive)", u);
+        return await c.ExecuteScalarAsync<int>(@"INSERT INTO Users (FullName, Email, PasswordHash, Role, IsActive)
+            OUTPUT INSERTED.Id VALUES (@FullName, @Email, @PasswordHash, @Role, @IsActive)", u);
     }
 
     // Creates the first administrator only if the table is still empty (safe if two requests arrive together).

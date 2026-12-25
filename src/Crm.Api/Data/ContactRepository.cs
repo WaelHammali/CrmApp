@@ -1,7 +1,7 @@
-using CrmApp.Models;
+using Crm.Api.Models;
 using Dapper;
 
-namespace CrmApp.Data;
+namespace Crm.Api.Data;
 
 public class ContactRepository(Db db)
 {
@@ -17,11 +17,11 @@ public class ContactRepository(Db db)
         return await c.QuerySingleOrDefaultAsync<Contact>("SELECT * FROM Contacts WHERE Id = @id", new { id });
     }
 
-    public async Task AddAsync(Contact x)
+    public async Task<int> AddAsync(Contact x)
     {
         using var c = db.Open();
-        await c.ExecuteAsync(@"INSERT INTO Contacts (ClientId, FullName, Email, Phone, JobTitle)
-                               VALUES (@ClientId, @FullName, @Email, @Phone, @JobTitle)", x);
+        return await c.ExecuteScalarAsync<int>(@"INSERT INTO Contacts (ClientId, FullName, Email, Phone, JobTitle)
+            OUTPUT INSERTED.Id VALUES (@ClientId, @FullName, @Email, @Phone, @JobTitle)", x);
     }
 
     public async Task UpdateAsync(Contact x)

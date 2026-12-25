@@ -1,7 +1,7 @@
-using CrmApp.Models;
+using Crm.Api.Models;
 using Dapper;
 
-namespace CrmApp.Data;
+namespace Crm.Api.Data;
 
 public class ClientRepository(Db db)
 {
@@ -46,7 +46,6 @@ public class ClientRepository(Db db)
         using var c = db.Open();
         return new DashboardStats(
             await c.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Clients"),
-            await c.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Contacts"),
-            await c.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Users WHERE IsActive = 1"));
+            await c.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Contacts"));
     }
 }
