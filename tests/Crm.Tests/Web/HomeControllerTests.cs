@@ -10,8 +10,21 @@ namespace Crm.Tests.Web;
 
 public class HomeControllerTests
 {
-    [Fact]
-    public async Task Index_FillsAssignedNameFromCurrentUser_AndComposesTotals()
+    private static HomeController MakeController(Mock<ICrmClient> crm, Mock<IAuditClient> audit, string role = Roles.User)
+    {
+        var controller = new HomeController(crm.Object, audit.Object);
+        var httpContext = new DefaultHttpContext();
+        httpContext.User = new ClaimsPrincipal(new ClaimsIdentity(new[]
+        {
+            new Claim(ClaimTypes.NameIdentifier, "42"),
+            new Claim(ClaimTypes.Name, "Alice Admin"),
+            new Claim(ClaimTypes.Role, role),
+        }, "Test"));
+        controller.ControllerContext = new ControllerContext { HttpContext = httpContext };
+        return controller;
+    }
+
+    private static Mock<ICrmClient> MakeCrmMock()
     {
         var crm = new Mock<ICrmClient>();
         crm.Setup(c => c.StatsAsync()).ReturnsAsync(new CrmClient.DashboardStats(3, 5));
@@ -23,15 +36,15 @@ public class HomeControllerTests
         {
             new() { Id = 1, Subject = "Follow up" },
         });
+        return crm;
+    }
 
-        var controller = new HomeController(crm.Object);
-        var httpContext = new DefaultHttpContext();
-        httpContext.User = new ClaimsPrincipal(new ClaimsIdentity(new[]
-        {
-            new Claim(ClaimTypes.NameIdentifier, "42"),
-            new Claim(ClaimTypes.Name, "Alice Admin"),
-        }, "Test"));
-        controller.ControllerContext = new ControllerContext { HttpContext = httpContext };
+    [Fact]
+    public async Task Index_FillsAssignedNameFromCurrentUser_AndComposesTotals()
+    {
+        var crm = MakeCrmMock();
+        var audit = new Mock<IAuditClient>();
+        var controller = MakeController(crm, audit);
 
         var result = await controller.Index();
 
@@ -44,5 +57,34 @@ public class HomeControllerTests
         var tasks = dashboard.MyTasks.ToList();
         Assert.Single(tasks);
         Assert.Equal("Alice Admin", tasks[0].AssignedName);
+    }
+
+    [Fact]
+    public async Task Index_AsNonAdmin_DoesNotFetchRecentActivity()
+    {
+        var crm = MakeCrmMock();
+        var audit = new Mock<IAuditClient>();
+        var controller = MakeController(crm, audit, role: Roles.User);
+
+        var result = await controller.Index();
+
+        var dashboard = Assert.IsType<Dashboard>(((ViewResult)result).Model);
+        Assert.Empty(dashboard.RecentActivity);
+        audit.Verify(a => a.SearchAsync(It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<DateTime?>(), It.IsAny<DateTime?>(), It.IsAny<bool?>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Index_AsAdmin_FetchesRecentActivity()
+    {
+        var crm = MakeCrmMock();
+        var entries = new List<AuditLogEntry> { new(1, "login", "a@x.com", 1, "User", "1", true, null, DateTime.UtcNow) };
+        var audit = new Mock<IAuditClient>();
+        audit.Setup(a => a.SearchAsync(null, null, null, null, null)).ReturnsAsync(entries);
+        var controller = MakeController(crm, audit, role: Roles.Admin);
+
+        var result = await controller.Index();
+
+        var dashboard = Assert.IsType<Dashboard>(((ViewResult)result).Model);
+        Assert.Single(dashboard.RecentActivity);
     }
 }

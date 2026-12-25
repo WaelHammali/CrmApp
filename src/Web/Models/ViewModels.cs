@@ -37,7 +37,8 @@ public record ClientDetails(Client Client, IEnumerable<Contact> Contacts,
     IEnumerable<Opportunity> Opportunities, IEnumerable<Activity> Activities);
 public record DashboardStats(int Clients, int Contacts);
 public record StageTotal(string Stage, int Count, decimal Total);
-public record Dashboard(DashboardStats Stats, IReadOnlyList<StageTotal> Stages, IEnumerable<Activity> MyTasks);
+public record Dashboard(DashboardStats Stats, IReadOnlyList<StageTotal> Stages, IEnumerable<Activity> MyTasks,
+    IReadOnlyList<AuditLogEntry> RecentActivity);
 
 public class AuditSearchForm
 {

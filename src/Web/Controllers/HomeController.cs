@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace CrmApp.Controllers;
 
-public class HomeController(ICrmClient crm) : Controller
+public class HomeController(ICrmClient crm, IAuditClient audit) : Controller
 {
     public async Task<IActionResult> Index()
     {
@@ -16,10 +16,16 @@ public class HomeController(ICrmClient crm) : Controller
         var fullName = User.FindFirstValue(ClaimTypes.Name) ?? "";
         foreach (var a in myTasks) a.AssignedName = fullName;
 
+        // A quick recent-activity feed is a nice admin-only touch now that Audit is wired up.
+        var recentAudit = User.IsInRole(Roles.Admin)
+            ? (await audit.SearchAsync(null, null, null, null, null)).Take(5).ToList()
+            : [];
+
         return View(new Dashboard(
             new DashboardStats(stats.Clients, stats.Contacts),
             totals.Select(t => new StageTotal(t.Stage, t.Count, t.Total)).ToList(),
-            myTasks));
+            myTasks,
+            recentAudit));
     }
 
     [AllowAnonymous, IgnoreAntiforgeryToken, ResponseCache(Duration = 0, NoStore = true)]
