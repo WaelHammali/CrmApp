@@ -23,6 +23,8 @@
                 @if (User.IsInRole("Admin"))
                 {
                     <li class="nav-item"><a class="nav-link" asp-controller="Users" asp-action="Index">Users</a></li>
+                    <li class="nav-item"><a class="nav-link" asp-controller="Admin" asp-action="Audit">Audit Log</a></li>
+                    <li class="nav-item"><a class="nav-link" asp-controller="Admin" asp-action="Health">Health</a></li>
                 }
             </ul>
             <a class="navbar-text me-3" asp-controller="Account" asp-action="ChangePassword">@User.Identity.Name</a>

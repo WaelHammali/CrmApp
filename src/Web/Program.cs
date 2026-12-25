@@ -12,6 +12,8 @@ builder.Services.AddControllersWithViews(o => o.Filters.Add(new AutoValidateAnti
 builder.Services.AddDaprClient();
 builder.Services.AddScoped<IIdentityClient, IdentityClient>();
 builder.Services.AddScoped<ICrmClient, CrmClient>();
+builder.Services.AddScoped<IAuditClient, AuditClient>();
+builder.Services.AddScoped<IHealthClient, HealthClient>();
 
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(o =>
 {
