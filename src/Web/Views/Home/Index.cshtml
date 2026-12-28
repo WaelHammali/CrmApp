@@ -1,85 +1,72 @@
 @model Dashboard
 @{
     ViewData["Title"] = "Dashboard";
-    var open = Model.Stages.Where(s => s.Stage is not ("Won" or "Lost")).Sum(s => s.Total);
+    var openStages = Model.Stages.Where(s => s.Stage is not ("Won" or "Lost")).ToList();
     var won = Model.Stages.First(s => s.Stage == "Won");
     var lost = Model.Stages.First(s => s.Stage == "Lost");
     var closedCount = won.Count + lost.Count;
-    var winRate = closedCount == 0 ? 0 : (int)Math.Round(won.Count * 100.0 / closedCount);
+    var winRate = closedCount == 0 ? "—" : $"{(int)Math.Round(won.Count * 100.0 / closedCount)}%";
     var max = Math.Max(1, Model.Stages.Max(s => s.Total));
-    var overdue = Model.MyTasks.Count(a => a.DueDate.Date < DateTime.Today);
-    var stageColors = new Dictionary<string, string>
-    {
-        ["Lead"] = "#94a3b8", ["Qualified"] = "#38bdf8", ["Proposal"] = "#818cf8",
-        ["Negotiation"] = "#f59e0b", ["Won"] = "#16a34a", ["Lost"] = "#ef4444",
-    };
+    var overdue = Model.MyTasks.Count(a => a.IsOverdue);
+    var isAdmin = User.IsInRole(Roles.Admin);
 }
-<h1 class="mb-3">Dashboard</h1>
-<div class="row g-3 mb-4">
-    @foreach (var (label, value, accent) in new[] {
-        ("Clients", Model.Stats.Clients.ToString("N0"), "#5b5bd6"), ("Contacts", Model.Stats.Contacts.ToString("N0"), "#0ea5a0"),
-        ("Open pipeline", open.ToString("N0"), "#f59e0b"), ("Won", won.Total.ToString("N0"), "#16a34a"),
-        ("Win rate", closedCount == 0 ? "—" : $"{winRate}%", "#8b5cf6") })
-    {
-        <div class="col-6 col-md">
-            <div class="card card-body" style="border-left:4px solid @accent">
-                <div class="text-muted">@label</div><div class="fs-2">@value</div>
-            </div>
-        </div>
-    }
-</div>
-<div class="row g-3">
-    <div class="col-lg-7">
-        <div class="card card-body mb-4">
-            <h2 class="h5">Amount by stage</h2>
-            @foreach (var s in Model.Stages)
-            {
-                <div class="d-flex align-items-center gap-2 mb-2">
-                    <div class="stage-label">@s.Stage (@s.Count)</div>
-                    <div class="progress flex-grow-1">
-                        <div class="progress-bar" style="width:@((int)(s.Total * 100 / max))%;background:@stageColors[s.Stage]"></div>
-                    </div>
-                    <div class="stage-total">@s.Total.ToString("N0")</div>
-                </div>
-            }
-        </div>
-        <h2 class="h5">
-            My open tasks
-            @if (overdue > 0)
-            {
-                <span class="badge bg-danger align-middle">@overdue overdue</span>
-            }
-        </h2>
-        <partial name="_ActivityTable" model="Model.MyTasks" />
+<div class="page-head">
+    <div>
+        <h1>Dashboard</h1>
+        <p>@openStages.Sum(s => s.Count) open deals across @Model.Stats.Clients clients</p>
     </div>
-    @if (User.IsInRole(Roles.Admin))
-    {
-        <div class="col-lg-5">
-            <div class="card card-body">
-                <div class="d-flex justify-content-between align-items-center mb-2">
-                    <h2 class="h5 mb-0">Recent activity</h2>
-                    <a asp-controller="Admin" asp-action="Audit" class="small">View full log →</a>
-                </div>
-                @if (!Model.RecentActivity.Any())
+    <div class="actions"><a class="btn btn-primary" asp-controller="Clients" asp-action="Create">New client</a></div>
+</div>
+<dl class="figures num">
+    <div><dt>Open pipeline</dt><dd>@openStages.Sum(s => s.Total).ToString("N0")</dd></div>
+    <div><dt>Won</dt><dd>@won.Total.ToString("N0")</dd></div>
+    <div><dt>Win rate</dt><dd>@winRate</dd></div>
+    <div><dt>Clients</dt><dd>@Model.Stats.Clients.ToString("N0")</dd></div>
+    <div><dt>Contacts</dt><dd>@Model.Stats.Contacts.ToString("N0")</dd></div>
+</dl>
+<div class="row">
+    <div class="@(isAdmin ? "col-xl-7" : "col-12")">
+        <section class="panel">
+            <div class="panel-head"><h2>Amount by stage</h2><a asp-controller="Opportunities" asp-action="Index">Open pipeline board</a></div>
+            <div class="panel-body bars num">
+                @foreach (var s in Model.Stages)
                 {
-                    <p class="text-muted mb-0">Nothing logged yet.</p>
+                    <div>@s.Stage <span class="text-muted">(@s.Count)</span></div>
+                    <div class="track"><div class="fill s-@s.Stage.ToLowerInvariant()" style="width:@((int)(s.Total * 100 / max))%"></div></div>
+                    <div class="amount">@s.Total.ToString("N0")</div>
+                }
+            </div>
+        </section>
+    </div>
+    @if (isAdmin)
+    {
+        <div class="col-xl-5">
+            <section class="panel">
+                <div class="panel-head"><h2>Recent activity</h2><a asp-controller="Admin" asp-action="Audit">Full log</a></div>
+                @if (Model.RecentActivity.Count == 0)
+                {
+                    <div class="empty">Nothing logged yet.</div>
                 }
                 else
                 {
-                    <ul class="list-unstyled mb-0">
+                    <ul class="feed">
                         @foreach (var e in Model.RecentActivity)
                         {
-                            <li class="d-flex justify-content-between gap-2 py-1 border-bottom">
-                                <span>
-                                    <span class="badge @(e.Success ? "bg-success-subtle text-success-emphasis" : "bg-danger-subtle text-danger-emphasis")">@e.Action</span>
-                                    @e.ActorEmail
-                                </span>
-                                <span class="text-muted small text-nowrap">@e.At.ToString("MMM d, HH:mm")</span>
+                            <li>
+                                <span class="who"><span class="tag @(e.Success ? "" : "bad")">@e.Action@(e.Success ? "" : " failed")</span> @e.ActorEmail</span>
+                                <time datetime="@e.At.ToString("s")Z">@e.At.ToString("MMM d, HH:mm")</time>
                             </li>
                         }
                     </ul>
                 }
-            </div>
+            </section>
         </div>
     }
 </div>
+<section class="panel">
+    <div class="panel-head">
+        <h2>My open tasks @if (overdue > 0) { <span class="tag bad ms-1">@overdue overdue</span> }</h2>
+        <a asp-controller="Activities" asp-action="Index">All tasks</a>
+    </div>
+    <partial name="_ActivityTable" model="Model.MyTasks" />
+</section>

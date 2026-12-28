@@ -1,7 +1,7 @@
 @model Opportunity
-@{ ViewData["Title"] = "Opportunity"; var users = (List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewData["Users"]!; }
-<h1>Opportunity</h1>
-<form asp-action="@(Model.Id == 0 ? "Create" : "Edit")" asp-route-id="@(Model.Id == 0 ? null : (int?)Model.Id)" method="post" class="col-md-6">
+@{ ViewData["Title"] = Model.Id == 0 ? "New opportunity" : "Edit opportunity"; var users = (List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewData["Users"]!; }
+<div class="page-head"><div><a class="crumb" asp-controller="Clients" asp-action="Details" asp-route-id="@Model.ClientId">Back to client</a><h1>@ViewData["Title"]</h1></div></div>
+<form asp-action="@(Model.Id == 0 ? "Create" : "Edit")" asp-route-id="@(Model.Id == 0 ? null : (int?)Model.Id)" method="post" class="panel panel-body form-panel">
     <div asp-validation-summary="ModelOnly" class="text-danger"></div>
     <input type="hidden" asp-for="ClientId" />
     <div class="mb-3">
@@ -29,7 +29,9 @@
         <select asp-for="OwnerId" asp-items="users" class="form-select"></select>
         <span asp-validation-for="OwnerId" class="text-danger"></span>
     </div>
-    <button class="btn btn-primary">Save</button>
-    <a class="btn btn-link" asp-controller="Clients" asp-action="Details" asp-route-id="@Model.ClientId">Cancel</a>
+    <div class="form-actions">
+        <button class="btn btn-primary">Save</button>
+        <a class="btn btn-quiet" asp-controller="Clients" asp-action="Details" asp-route-id="@Model.ClientId">Cancel</a>
+    </div>
 </form>
 @section Scripts { <partial name="_ValidationScriptsPartial" /> }

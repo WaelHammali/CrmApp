@@ -1,31 +1,40 @@
 @model IEnumerable<Opportunity>
 @{ ViewData["Title"] = "Pipeline"; }
-<h1>Sales pipeline</h1>
-<p class="text-muted">To add an opportunity, open a client.</p>
-<div class="pipeline">
+<div class="page-head">
+    <div><h1>Sales pipeline</h1><p>To add an opportunity, open a client.</p></div>
+    <div class="actions"><a class="btn btn-quiet" asp-controller="Clients" asp-action="Index">Choose a client</a></div>
+</div>
+<div class="board">
     @foreach (var stage in Opportunity.Stages)
     {
         var deals = Model.Where(o => o.Stage == stage).ToList();
-        <section class="stage">
-            <h2 class="h6">@stage (@deals.Count)</h2>
-            <div class="text-muted small mb-2">@deals.Sum(o => o.Amount).ToString("N2")</div>
+        <section class="lane">
+            <div class="lane-head num">
+                <div class="bar s-@stage.ToLowerInvariant()"></div>
+                <h2>@stage <span>@deals.Count</span></h2>
+                <div class="text-muted">@deals.Sum(o => o.Amount).ToString("N0")</div>
+            </div>
+            @if (deals.Count == 0)
+            {
+                <div class="none">No deals in this stage</div>
+            }
             @foreach (var o in deals)
             {
-                <div class="card card-body p-2 mb-2">
+                <article class="deal">
                     <a asp-action="Edit" asp-route-id="@o.Id">@o.Title</a>
+                    <div class="amount num">@o.Amount.ToString("N0")</div>
                     <div class="small">@o.ClientName</div>
-                    <strong>@o.Amount.ToString("N2")</strong>
                     <div class="small text-muted">@o.OwnerName</div>
-                    <form asp-action="Move" asp-route-id="@o.Id" method="post" class="d-flex gap-1 mt-2">
-                        <select name="stage" class="form-select form-select-sm" aria-label="Stage">
+                    <form asp-action="Move" asp-route-id="@o.Id" method="post">
+                        <select name="stage" class="form-select form-select-sm" aria-label="Stage for @o.Title">
                             @foreach (var s in Opportunity.Stages)
                             {
                                 <option selected="@(s == o.Stage)">@s</option>
                             }
                         </select>
-                        <button class="btn btn-sm btn-outline-primary">Move</button>
+                        <button class="btn btn-sm btn-quiet">Move</button>
                     </form>
-                </div>
+                </article>
             }
         </section>
     }

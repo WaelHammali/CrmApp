@@ -1,43 +1,83 @@
 @model ClientDetails
 @{ var c = Model.Client; ViewData["Title"] = c.Name; }
-<h1>@c.Name</h1>
-<p>@c.Email<br />@c.Phone<br />@c.City</p>
-<div class="d-flex gap-2 mb-4">
-    <a class="btn btn-outline-primary" asp-action="Edit" asp-route-id="@c.Id">Edit</a>
-    @if (User.IsInRole("Admin"))
-    {
-        <form asp-action="Delete" asp-route-id="@c.Id" method="post" onsubmit="return confirm('Delete this client and its contacts?')">
-            <button class="btn btn-outline-danger">Delete</button>
-        </form>
-    }
+<div class="page-head">
+    <div><a class="crumb" asp-action="Index">Clients</a><h1>@c.Name</h1></div>
+    <div class="actions">
+        <a class="btn btn-quiet" asp-action="Edit" asp-route-id="@c.Id">Edit</a>
+        @if (User.IsInRole(Roles.Admin))
+        {
+            <form asp-action="Delete" asp-route-id="@c.Id" method="post" onsubmit="return confirm('Delete this client and its contacts?')">
+                <button class="btn btn-outline-danger">Delete</button>
+            </form>
+        }
+    </div>
 </div>
-<div class="d-flex justify-content-between mb-2"><h2>Opportunities</h2><a class="btn btn-primary align-self-center" asp-controller="Opportunities" asp-action="Create" asp-route-clientId="@c.Id">New opportunity</a></div>
-<table class="table bg-white mb-4">
-    <thead><tr><th>Title</th><th>Stage</th><th class="text-end">Amount</th><th>Owner</th></tr></thead>
-    <tbody>
-    @foreach (var o in Model.Opportunities)
+<dl class="facts">
+    @foreach (var (label, value) in new[] { ("Email", c.Email), ("Phone", c.Phone), ("City", c.City) })
     {
-        <tr><td><a asp-controller="Opportunities" asp-action="Edit" asp-route-id="@o.Id">@o.Title</a></td><td>@o.Stage</td><td class="text-end">@o.Amount.ToString("N2")</td><td>@o.OwnerName</td></tr>
+        <div><dt>@label</dt><dd>@(string.IsNullOrEmpty(value) ? "Not set" : value)</dd></div>
     }
-    </tbody>
-</table>
-
-<div class="d-flex justify-content-between mb-2"><h2>Tasks and history</h2><a class="btn btn-primary align-self-center" asp-controller="Activities" asp-action="Create" asp-route-clientId="@c.Id">New task</a></div>
-<partial name="_ActivityTable" model="Model.Activities" />
-
-<div class="d-flex justify-content-between mb-2 mt-4"><h2>Contacts</h2><a class="btn btn-primary align-self-center" asp-controller="Contacts" asp-action="Create" asp-route-clientId="@c.Id">New contact</a></div>
-<table class="table bg-white">
-    <thead><tr><th>Name</th><th>Job title</th><th>Email</th><th>Phone</th><th></th></tr></thead>
-    <tbody>
-    @foreach (var x in Model.Contacts)
+</dl>
+<section class="panel">
+    <div class="panel-head"><h2>Opportunities</h2><a class="btn btn-sm btn-quiet" asp-controller="Opportunities" asp-action="Create" asp-route-clientId="@c.Id">New opportunity</a></div>
+    @if (!Model.Opportunities.Any())
     {
-        <tr><td>@x.FullName</td><td>@x.JobTitle</td><td>@x.Email</td><td>@x.Phone</td>
-            <td class="d-flex gap-2">
-                <a asp-controller="Contacts" asp-action="Edit" asp-route-id="@x.Id">Edit</a>
-                <form asp-controller="Contacts" asp-action="Delete" asp-route-id="@x.Id" method="post" onsubmit="return confirm('Delete this contact?')">
-                    <button class="btn btn-link btn-sm text-danger p-0">Delete</button>
-                </form>
-            </td></tr>
+        <div class="empty">No opportunities yet.</div>
     }
-    </tbody>
-</table>
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Title</th><th>Stage</th><th>Owner</th><th class="text-end">Amount</th></tr></thead>
+                <tbody>
+                @foreach (var o in Model.Opportunities)
+                {
+                    <tr><td><a asp-controller="Opportunities" asp-action="Edit" asp-route-id="@o.Id">@o.Title</a></td>
+                        <td><span class="tag @(o.Stage switch { "Won" => "good", "Lost" => "bad", _ => "brand-tag" })">@o.Stage</span></td>
+                        <td>@o.OwnerName</td><td class="text-end num">@o.Amount.ToString("N2")</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+<section class="panel">
+    <div class="panel-head"><h2>Tasks and history</h2><a class="btn btn-sm btn-quiet" asp-controller="Activities" asp-action="Create" asp-route-clientId="@c.Id">New task</a></div>
+    @if (!Model.Activities.Any())
+    {
+        <div class="empty">No tasks yet.</div>
+    }
+    else
+    {
+        <partial name="_ActivityTable" model="Model.Activities" />
+    }
+</section>
+<section class="panel">
+    <div class="panel-head"><h2>Contacts</h2><a class="btn btn-sm btn-quiet" asp-controller="Contacts" asp-action="Create" asp-route-clientId="@c.Id">New contact</a></div>
+    @if (!Model.Contacts.Any())
+    {
+        <div class="empty">No contacts yet.</div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Name</th><th>Job title</th><th>Email</th><th>Phone</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+                <tbody>
+                @foreach (var x in Model.Contacts)
+                {
+                    <tr><td>@x.FullName</td><td>@x.JobTitle</td><td>@x.Email</td><td class="num text-nowrap">@x.Phone</td>
+                        <td>
+                            <div class="d-flex gap-3 justify-content-end">
+                                <a asp-controller="Contacts" asp-action="Edit" asp-route-id="@x.Id">Edit</a>
+                                <form asp-controller="Contacts" asp-action="Delete" asp-route-id="@x.Id" method="post" onsubmit="return confirm('Delete this contact?')">
+                                    <button class="btn btn-link btn-sm text-danger p-0">Delete</button>
+                                </form>
+                            </div>
+                        </td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

@@ -1,56 +1,58 @@
 @model IEnumerable<AuditLogEntry>
 @{
-    ViewData["Title"] = "Audit Log";
+    ViewData["Title"] = "Audit log";
     var f = (AuditSearchForm)ViewData["Filters"]!;
 }
-<h1>Audit Log</h1>
-<form method="get" class="row g-2 mb-3 align-items-end">
-    <div class="col-auto">
-        <label class="form-label">Actor email</label>
-        <input class="form-control" name="ActorEmail" value="@f.ActorEmail" placeholder="user@example.com" />
+<div class="page-head"><div><h1>Audit log</h1><p>Who did what, and when. Failed sign-ins are included.</p></div></div>
+<form method="get" class="filters">
+    <div>
+        <label class="form-label" for="ActorEmail">Actor email</label>
+        <input class="form-control" id="ActorEmail" name="ActorEmail" value="@f.ActorEmail" placeholder="user@example.com" />
     </div>
-    <div class="col-auto">
-        <label class="form-label">Action</label>
-        <input class="form-control" name="EventType" value="@f.EventType" placeholder="login, user.created..." />
+    <div>
+        <label class="form-label" for="EventType">Action</label>
+        <input class="form-control" id="EventType" name="EventType" value="@f.EventType" placeholder="login, user.created..." />
     </div>
-    <div class="col-auto">
-        <label class="form-label">From</label>
-        <input class="form-control" type="date" name="From" value="@f.From?.ToString("yyyy-MM-dd")" />
+    <div>
+        <label class="form-label" for="From">From</label>
+        <input class="form-control" type="date" id="From" name="From" value="@f.From?.ToString("yyyy-MM-dd")" />
     </div>
-    <div class="col-auto">
-        <label class="form-label">To</label>
-        <input class="form-control" type="date" name="To" value="@f.To?.ToString("yyyy-MM-dd")" />
+    <div>
+        <label class="form-label" for="To">To</label>
+        <input class="form-control" type="date" id="To" name="To" value="@f.To?.ToString("yyyy-MM-dd")" />
     </div>
-    <div class="col-auto">
-        <label class="form-label">Result</label>
-        <select class="form-select" name="Success">
+    <div>
+        <label class="form-label" for="Success">Result</label>
+        <select class="form-select" id="Success" name="Success">
             <option value="" selected="@(f.Success is null)">Any</option>
             <option value="true" selected="@(f.Success == true)">Success</option>
             <option value="false" selected="@(f.Success == false)">Failed</option>
         </select>
     </div>
-    <div class="col-auto">
+    <div class="actions">
         <button type="submit" class="btn btn-primary">Filter</button>
-        <a class="btn btn-outline-secondary" asp-action="Audit">Clear</a>
+        <a class="btn btn-quiet" asp-action="Audit">Clear</a>
     </div>
 </form>
-<table class="table table-striped bg-white">
+<section class="panel table-wrap">
+<table class="table">
     <thead><tr><th>When (UTC)</th><th>Action</th><th>Actor</th><th>Entity</th><th>Result</th><th>Details</th></tr></thead>
     <tbody>
     @foreach (var e in Model)
     {
-        <tr class="@(e.Success ? "" : "table-danger")">
-            <td>@e.At.ToString("yyyy-MM-dd HH:mm:ss")</td>
+        <tr>
+            <td class="num text-nowrap">@e.At.ToString("yyyy-MM-dd HH:mm:ss")</td>
             <td>@e.Action</td>
             <td>@e.ActorEmail</td>
             <td>@e.Entity @e.EntityId</td>
-            <td>@(e.Success ? "OK" : "Failed")</td>
+            <td><span class="tag @(e.Success ? "good" : "bad")">@(e.Success ? "OK" : "Failed")</span></td>
             <td>@e.Details</td>
         </tr>
     }
     @if (!Model.Any())
     {
-        <tr><td colspan="6" class="text-center text-muted">No matching events.</td></tr>
+        <tr><td colspan="6" class="empty">No matching events.</td></tr>
     }
     </tbody>
 </table>
+</section>

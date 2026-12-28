@@ -1,7 +1,7 @@
 @model Client
-@{ ViewData["Title"] = "Client"; }
-<h1>Client</h1>
-<form asp-action="@(Model.Id == 0 ? "Create" : "Edit")" asp-route-id="@(Model.Id == 0 ? null : (int?)Model.Id)" method="post" class="col-md-6">
+@{ ViewData["Title"] = Model.Id == 0 ? "New client" : "Edit client"; }
+<div class="page-head"><div><a class="crumb" asp-action="Index">Clients</a><h1>@ViewData["Title"]</h1></div></div>
+<form asp-action="@(Model.Id == 0 ? "Create" : "Edit")" asp-route-id="@(Model.Id == 0 ? null : (int?)Model.Id)" method="post" class="panel panel-body form-panel">
     <div asp-validation-summary="ModelOnly" class="text-danger"></div>
     <div class="mb-3">
         <label asp-for="Name" class="form-label"></label>
@@ -23,6 +23,9 @@
         <input asp-for="City" class="form-control" />
         <span asp-validation-for="City" class="text-danger"></span>
     </div>
-    <button class="btn btn-primary">Save</button>
+    <div class="form-actions">
+        <button class="btn btn-primary">Save</button>
+        <a class="btn btn-quiet" asp-action="@(Model.Id == 0 ? "Index" : "Details")" asp-route-id="@(Model.Id == 0 ? null : (int?)Model.Id)">Cancel</a>
+    </div>
 </form>
 @section Scripts { <partial name="_ValidationScriptsPartial" /> }

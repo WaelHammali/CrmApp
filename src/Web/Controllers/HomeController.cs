@@ -8,8 +8,11 @@ namespace CrmApp.Controllers;
 
 public class HomeController(ICrmClient crm, IAuditClient audit) : Controller
 {
+    [AllowAnonymous]
     public async Task<IActionResult> Index()
     {
+        if (User.Identity?.IsAuthenticated != true) return View("Landing");
+
         var stats = await crm.StatsAsync();
         var totals = await crm.OpportunityTotalsAsync();
         var myTasks = await crm.OpenActivitiesAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!));

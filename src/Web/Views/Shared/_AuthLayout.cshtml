@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <partial name="_Head" />
+</head>
+<body>
+<main class="auth">
+    <section class="auth-form">
+        <a class="brand" href="/"><img src="~/favicon.svg" alt="" />CrmApp</a>
+        <div>@RenderBody()</div>
+    </section>
+    <aside class="auth-side">
+        <p>Every client, deal and follow-up in one place.</p>
+        <img src="~/img/pipeline.png" alt="" asp-append-version="true" />
+    </aside>
+</main>
+<script src="~/lib/jquery/dist/jquery.min.js"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

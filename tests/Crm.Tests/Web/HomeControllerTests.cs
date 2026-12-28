@@ -60,6 +60,18 @@ public class HomeControllerTests
     }
 
     [Fact]
+    public async Task Index_WhenSignedOut_ShowsLandingPageWithoutLoadingData()
+    {
+        var crm = new Mock<ICrmClient>(MockBehavior.Strict);
+        var controller = MakeController(crm, new Mock<IAuditClient>());
+        controller.HttpContext.User = new ClaimsPrincipal(new ClaimsIdentity());
+
+        var view = Assert.IsType<ViewResult>(await controller.Index());
+
+        Assert.Equal("Landing", view.ViewName);
+    }
+
+    [Fact]
     public async Task Index_AsNonAdmin_DoesNotFetchRecentActivity()
     {
         var crm = MakeCrmMock();

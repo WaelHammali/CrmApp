@@ -1,23 +1,16 @@
 @using CrmApp.Services
 @model List<ServiceHealth>
-@{ ViewData["Title"] = "Service Health"; }
-<div class="d-flex justify-content-between mb-3">
-    <h1>Service Health</h1>
-    <a class="btn btn-outline-secondary align-self-center" asp-action="Health">Refresh</a>
+@{ ViewData["Title"] = "Service health"; var down = Model.Count(s => !s.IsHealthy); }
+<div class="page-head">
+    <div><h1>Service health</h1><p>@(down == 0 ? "All services are responding." : $"{down} of {Model.Count} services are not responding.")</p></div>
+    <div class="actions"><a class="btn btn-quiet" asp-action="Health">Check again</a></div>
 </div>
-<div class="row g-3">
-@foreach (var s in Model)
-{
-    <div class="col-md-3">
-        <div class="card @(s.IsHealthy ? "border-success" : "border-danger")">
-            <div class="card-body">
-                <h5 class="card-title text-capitalize">@s.AppId</h5>
-                <p class="card-text">
-                    <span class="badge @(s.IsHealthy ? "bg-success" : "bg-danger")">@(s.IsHealthy ? "Healthy" : "Unreachable")</span>
-                </p>
-                <p class="card-text text-muted small">@s.Detail</p>
-            </div>
-        </div>
-    </div>
-}
-</div>
+<section class="panel">
+    <ul class="health">
+    @foreach (var s in Model)
+    {
+        <li><b class="text-capitalize">@(s.AppId == "crm" ? "CRM" : s.AppId)</b><span class="detail">@s.Detail</span>
+            <span class="tag @(s.IsHealthy ? "good" : "bad")">@(s.IsHealthy ? "Healthy" : "Unreachable")</span></li>
+    }
+    </ul>
+</section>

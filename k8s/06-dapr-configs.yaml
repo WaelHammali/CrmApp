@@ -8,6 +8,10 @@
 # "api/users/any" either) — confirmed empirically against Dapr 1.19.3. So every route Web
 # actually calls is listed explicitly below, one wildcard per path-parameter segment, rather
 # than relying on a single catch-all pattern.
+#
+# When both "api/clients" and "api/clients/*" are listed, 1.19.3 applies the verbs of the first
+# one to "api/clients/42" as well and ignores the second. So each collection rule must also carry
+# the verbs its item route needs, or every edit and delete is refused with a 403.
 apiVersion: dapr.io/v1alpha1
 kind: Configuration
 metadata:
@@ -25,7 +29,7 @@ spec:
         operations:
           - { name: health, httpVerb: ["GET"], action: allow }
           - { name: api/users/any, httpVerb: ["GET"], action: allow }
-          - { name: api/users, httpVerb: ["GET", "POST"], action: allow }
+          - { name: api/users, httpVerb: ["GET", "POST", "PUT"], action: allow }
           - { name: api/users/first-admin, httpVerb: ["POST"], action: allow }
           - { name: api/users/verify, httpVerb: ["POST"], action: allow }
           - { name: api/users/*, httpVerb: ["GET", "PUT"], action: allow }
@@ -50,18 +54,18 @@ spec:
         operations:
           - { name: health, httpVerb: ["GET"], action: allow }
           - { name: api/dashboard/stats, httpVerb: ["GET"], action: allow }
-          - { name: api/clients, httpVerb: ["GET", "POST"], action: allow }
+          - { name: api/clients, httpVerb: ["GET", "POST", "PUT", "DELETE"], action: allow }
           - { name: api/clients/*, httpVerb: ["GET", "PUT", "DELETE"], action: allow }
           - { name: api/clients/*/contacts, httpVerb: ["GET"], action: allow }
           - { name: api/clients/*/opportunities, httpVerb: ["GET"], action: allow }
           - { name: api/clients/*/activities, httpVerb: ["GET"], action: allow }
-          - { name: api/contacts, httpVerb: ["POST"], action: allow }
+          - { name: api/contacts, httpVerb: ["GET", "POST", "PUT", "DELETE"], action: allow }
           - { name: api/contacts/*, httpVerb: ["GET", "PUT", "DELETE"], action: allow }
-          - { name: api/opportunities, httpVerb: ["GET", "POST"], action: allow }
+          - { name: api/opportunities, httpVerb: ["GET", "POST", "PUT"], action: allow }
           - { name: api/opportunities/totals, httpVerb: ["GET"], action: allow }
           - { name: api/opportunities/*, httpVerb: ["GET", "PUT"], action: allow }
           - { name: api/opportunities/*/move, httpVerb: ["POST"], action: allow }
-          - { name: api/activities, httpVerb: ["GET", "POST"], action: allow }
+          - { name: api/activities, httpVerb: ["GET", "POST", "PUT"], action: allow }
           - { name: api/activities/*, httpVerb: ["GET", "PUT"], action: allow }
           - { name: api/activities/*/complete, httpVerb: ["POST"], action: allow }
 ---

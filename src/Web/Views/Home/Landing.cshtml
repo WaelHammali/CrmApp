@@ -1,0 +1,102 @@
+@{
+    Layout = null;
+    ViewData["Title"] = "Clients, deals and follow-ups in one place";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <partial name="_Head" />
+    <meta name="description" content="CrmApp is a customer relationship manager for small sales teams: clients, contacts, a six-stage sales pipeline and tasks, with an administration area." />
+</head>
+<body class="landing">
+<header class="wrap top">
+    <a class="brand" href="/"><img src="~/favicon.svg" alt="" />CrmApp</a>
+    <nav aria-label="Page sections">
+        <a href="#work">What it does</a>
+        <a href="#pipeline">Pipeline</a>
+        <a href="#roles">Roles</a>
+        <a href="#architecture">Architecture</a>
+    </nav>
+    <a class="btn btn-primary" asp-controller="Account" asp-action="Login">Sign in</a>
+</header>
+<main>
+    <section class="hero">
+        <div class="wrap">
+            <h1>Every client, deal and follow&#8209;up in one place.</h1>
+            <p>CrmApp is a customer relationship manager for a sales team. It keeps track of who your clients are, what you are selling them, and what has to happen next.</p>
+            <a class="btn btn-light" asp-controller="Account" asp-action="Login">Sign in to your workspace</a>
+            <img class="shot" src="~/img/dashboard.png" width="1440" height="820" alt="The CrmApp dashboard: open pipeline, amount won, win rate, amount by stage and open tasks" asp-append-version="true" />
+        </div>
+    </section>
+
+    <section class="block" id="work">
+        <div class="wrap">
+            <h2>What your team does with it</h2>
+            <p class="lede">Everything hangs off the client. Open one and you see its people, its deals and its history on a single page.</p>
+            <div class="jobs">
+                <div><h3>Keep client records</h3><p>Store companies with their contacts, job titles, emails and phone numbers. Search by name, email or city.</p></div>
+                <div><h3>Follow the money</h3><p>Give each opportunity an amount, an owner, a stage and an expected close date. The dashboard adds it all up.</p></div>
+                <div><h3>Never miss a follow-up</h3><p>Plan calls, meetings and emails, assign them to a colleague, and see overdue ones marked in red.</p></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="block" id="pipeline">
+        <div class="wrap">
+            <h2>A deal moves through six stages</h2>
+            <p class="lede">The pipeline board shows every opportunity in its current stage, with the total amount for each one.</p>
+            <ol class="stages">
+                <li><i class="s-lead"></i><b>Lead</b><span>First interest</span></li>
+                <li><i class="s-qualified"></i><b>Qualified</b><span>Real need confirmed</span></li>
+                <li><i class="s-proposal"></i><b>Proposal</b><span>Offer sent</span></li>
+                <li><i class="s-negotiation"></i><b>Negotiation</b><span>Terms discussed</span></li>
+                <li><i class="s-won"></i><b>Won</b><span>Deal signed</span></li>
+                <li><i class="s-lost"></i><b>Lost</b><span>Deal closed without a sale</span></li>
+            </ol>
+            <img class="framed" src="~/img/pipeline.png" width="1440" height="820" loading="lazy" alt="The pipeline board with one column per stage" asp-append-version="true" />
+        </div>
+    </section>
+
+    <section class="block" id="roles">
+        <div class="wrap">
+            <h2>Two roles, clear limits</h2>
+            <p class="lede">Accounts are created by an administrator. Disabling an account or changing its role signs that person out on their next click.</p>
+            <div class="roles table-wrap">
+                <table class="table">
+                    <thead><tr><th scope="col">Permission</th><th scope="col">User</th><th scope="col">Admin</th></tr></thead>
+                    <tbody>
+                    @foreach (var (what, user) in new[] {
+                        ("Manage clients, contacts, deals and tasks", true), ("Delete a client", false),
+                        ("Create accounts, change roles, reset passwords", false),
+                        ("Search the audit log, including failed sign-ins", false), ("Check the health of every service", false) })
+                    {
+                        <tr><td>@what</td><td>@(user ? "Yes" : "No")</td><td>Yes</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <section class="block" id="architecture">
+        <div class="wrap">
+            <h2>Built as four services</h2>
+            <p class="lede">CrmApp runs on Kubernetes. Only the web app can be reached from a browser. The services behind it talk through Dapr, which encrypts each call and checks who is calling.</p>
+            <div class="arch">
+                <div class="node entry"><b>Web</b><span>ASP.NET Core MVC. Renders the pages and handles sign-in sessions.</span></div>
+                <div class="link">Dapr service invocation, with an allow-list for each service</div>
+                <div class="trio">
+                    <div class="node"><b>Identity</b><span>Accounts, password hashing and roles</span><span class="db">Own SQL Server database</span></div>
+                    <div class="node"><b>CRM</b><span>Clients, contacts, opportunities and tasks</span><span class="db">Own SQL Server database</span></div>
+                    <div class="node"><b>Audit</b><span>A record of who did what, and when</span><span class="db">Own SQL Server database</span></div>
+                </div>
+                <div class="link">Events for the audit log travel through Redis, so users never wait for them</div>
+            </div>
+        </div>
+    </section>
+</main>
+<footer class="foot">
+    <div class="wrap"><span>CrmApp, built with .NET 10, Dapper, Dapr and Kubernetes</span><a asp-controller="Account" asp-action="Login">Sign in</a></div>
+</footer>
+</body>
+</html>

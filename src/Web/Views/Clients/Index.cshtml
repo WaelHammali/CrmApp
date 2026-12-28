@@ -1,16 +1,30 @@
 @model IEnumerable<Client>
-@{ ViewData["Title"] = "Clients"; }
-<div class="d-flex justify-content-between mb-3"><h1>Clients</h1><a class="btn btn-primary align-self-center" asp-action="Create">New client</a></div>
-<form method="get" class="d-flex gap-2 mb-3">
-    <input name="q" value="@ViewData["q"]" class="form-control" placeholder="Search by name, email or city" />
-    <button class="btn btn-outline-secondary">Search</button>
+@{ ViewData["Title"] = "Clients"; var q = ViewData["q"] as string; }
+<div class="page-head">
+    <div><h1>Clients</h1><p>@Model.Count() @(string.IsNullOrEmpty(q) ? "in total" : $"matching \"{q}\"")</p></div>
+    <div class="actions"><a class="btn btn-primary" asp-action="Create">New client</a></div>
+</div>
+<form method="get" class="search" role="search">
+    <input name="q" value="@q" class="form-control" placeholder="Search by name, email or city" aria-label="Search clients" />
+    <button class="btn btn-quiet">Search</button>
 </form>
-<table class="table table-striped bg-white">
-    <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>City</th></tr></thead>
-    <tbody>
-    @foreach (var c in Model)
+<section class="panel">
+    @if (!Model.Any())
     {
-        <tr><td><a asp-action="Details" asp-route-id="@c.Id">@c.Name</a></td><td>@c.Email</td><td>@c.Phone</td><td>@c.City</td></tr>
+        <div class="empty">@(string.IsNullOrEmpty(q) ? "No clients yet. Create the first one to get started." : "No client matches this search.")</div>
     }
-    </tbody>
-</table>
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Name</th><th>City</th><th>Email</th><th>Phone</th></tr></thead>
+                <tbody>
+                @foreach (var c in Model)
+                {
+                    <tr><td><a asp-action="Details" asp-route-id="@c.Id">@c.Name</a></td><td>@c.City</td><td>@c.Email</td><td class="num text-nowrap">@c.Phone</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
