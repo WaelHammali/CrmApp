@@ -8,7 +8,7 @@
     @foreach (var stage in Opportunity.Stages)
     {
         var deals = Model.Where(o => o.Stage == stage).ToList();
-        <section class="lane">
+        <section class="lane l-@stage.ToLowerInvariant()">
             <div class="lane-head num">
                 <div class="bar s-@stage.ToLowerInvariant()"></div>
                 <h2>@stage <span>@deals.Count</span></h2>
@@ -20,7 +20,7 @@
             }
             @foreach (var o in deals)
             {
-                <article class="deal">
+                <article class="deal" style="view-transition-name:deal-@o.Id">
                     <a asp-action="Edit" asp-route-id="@o.Id">@o.Title</a>
                     <div class="amount num">@o.Amount.ToString("N0")</div>
                     <div class="small">@o.ClientName</div>
