@@ -63,4 +63,7 @@ public static class AuditTopics
     public const string Topic = "audit-events";
 }
 
+// The signed-in user behind a request, sent by Web in the query string of every change it makes.
+public record struct Actor(int? ActorId, string? ActorEmail);
+
 public record AuditEvent(string Action, string? ActorEmail, int? ActorId, string Entity, string? EntityId, bool Success, string? Details, DateTime At);

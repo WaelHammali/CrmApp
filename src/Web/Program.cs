@@ -10,6 +10,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews(o => o.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
 builder.Services.AddDaprClient();
+builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IIdentityClient, IdentityClient>();
 builder.Services.AddScoped<ICrmClient, CrmClient>();
 builder.Services.AddScoped<IAuditClient, AuditClient>();

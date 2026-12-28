@@ -3,7 +3,7 @@
     ViewData["Title"] = "Audit log";
     var f = (AuditSearchForm)ViewData["Filters"]!;
 }
-<div class="page-head"><div><h1>Audit log</h1><p>Who did what, and when. Failed sign-ins are included.</p></div></div>
+<div class="page-head"><div><h1>Audit log</h1><p>Who did what, and when. Covers sign-ins and every change to clients, contacts, deals, tasks and users.</p></div></div>
 <form method="get" class="filters">
     <div>
         <label class="form-label" for="ActorEmail">Actor email</label>
@@ -11,7 +11,8 @@
     </div>
     <div>
         <label class="form-label" for="EventType">Action</label>
-        <input class="form-control" id="EventType" name="EventType" value="@f.EventType" placeholder="login, user.created..." />
+        <input class="form-control" id="EventType" name="EventType" value="@f.EventType" placeholder="login, user.created..." list="event-types" />
+        <datalist id="event-types"><option value="login"></option><option value="client.created"></option><option value="client.updated"></option><option value="client.deleted"></option><option value="contact.created"></option><option value="contact.updated"></option><option value="contact.deleted"></option><option value="opportunity.created"></option><option value="opportunity.updated"></option><option value="opportunity.moved"></option><option value="task.created"></option><option value="task.updated"></option><option value="task.completed"></option><option value="user.created"></option><option value="user.updated"></option><option value="token.generated"></option><option value="token.revoked"></option></datalist>
     </div>
     <div>
         <label class="form-label" for="From">From</label>

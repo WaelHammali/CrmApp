@@ -59,6 +59,7 @@ public class ClientsController(ICrmClient crm, IIdentityClient identity) : Contr
     [HttpPost, Authorize(Roles = Roles.Admin)]
     public async Task<IActionResult> Delete(int id)
     {
+        if (await crm.GetClientAsync(id) is null) return NotFound();
         await crm.DeleteClientAsync(id);
         return RedirectToAction(nameof(Index));
     }

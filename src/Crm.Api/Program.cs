@@ -13,12 +13,12 @@ builder.Services.AddDaprClient();
 
 var app = builder.Build();
 
-async Task PublishAuditAsync(DaprClient dapr, string action, int? actorId, string entity, string? entityId, string? details)
+async Task PublishAuditAsync(DaprClient dapr, string action, Actor actor, string entity, int entityId, string? details)
 {
     try
     {
         await dapr.PublishEventAsync(AuditTopics.PubSub, AuditTopics.Topic,
-            new AuditEvent(action, null, actorId, entity, entityId, true, details, DateTime.UtcNow));
+            new AuditEvent(action, actor.ActorEmail, actor.ActorId, entity, entityId.ToString(), true, details, DateTime.UtcNow));
     }
     catch (Exception)
     {
@@ -32,19 +32,26 @@ app.MapGet("/health", () => Results.Ok(new { status = "healthy", service = "crm"
 app.MapGet("/api/clients", async (string? q, ClientRepository clients) => Results.Ok(await clients.SearchAsync(q)));
 app.MapGet("/api/clients/{id:int}", async (int id, ClientRepository clients) =>
     await clients.GetAsync(id) is { } c ? Results.Ok(c) : Results.NotFound());
-app.MapPost("/api/clients", async (Client m, ClientRepository clients) =>
-    Results.Ok(await clients.GetAsync(await clients.AddAsync(m))));
-app.MapPut("/api/clients/{id:int}", async (int id, Client m, ClientRepository clients) =>
+app.MapPost("/api/clients", async (Client m, [AsParameters] Actor actor, ClientRepository clients, DaprClient dapr) =>
+{
+    var id = await clients.AddAsync(m);
+    await PublishAuditAsync(dapr, "client.created", actor, "Client", id, m.Name);
+    return Results.Ok(await clients.GetAsync(id));
+});
+app.MapPut("/api/clients/{id:int}", async (int id, Client m, [AsParameters] Actor actor, ClientRepository clients, DaprClient dapr) =>
 {
     if (await clients.GetAsync(id) is null) return Results.NotFound();
     m.Id = id;
     await clients.UpdateAsync(m);
+    await PublishAuditAsync(dapr, "client.updated", actor, "Client", id, m.Name);
     return Results.Ok(m);
 });
-app.MapDelete("/api/clients/{id:int}", async (int id, ClientRepository clients, DaprClient dapr) =>
+app.MapDelete("/api/clients/{id:int}", async (int id, [AsParameters] Actor actor, ClientRepository clients, DaprClient dapr) =>
 {
+    var client = await clients.GetAsync(id);
+    if (client is null) return Results.NotFound();
     await clients.DeleteAsync(id);
-    await PublishAuditAsync(dapr, "client.deleted", null, "Client", id.ToString(), null);
+    await PublishAuditAsync(dapr, "client.deleted", actor, "Client", id, client.Name);
     return Results.Ok();
 });
 app.MapGet("/api/dashboard/stats", async (ClientRepository clients) => Results.Ok(await clients.StatsAsync()));
@@ -54,20 +61,28 @@ app.MapGet("/api/clients/{clientId:int}/contacts", async (int clientId, ContactR
     Results.Ok(await contacts.ForClientAsync(clientId)));
 app.MapGet("/api/contacts/{id:int}", async (int id, ContactRepository contacts) =>
     await contacts.GetAsync(id) is { } c ? Results.Ok(c) : Results.NotFound());
-app.MapPost("/api/contacts", async (Contact m, ContactRepository contacts, ClientRepository clients) =>
-    await clients.GetAsync(m.ClientId) is null ? Results.NotFound() : Results.Ok(await contacts.GetAsync(await contacts.AddAsync(m))));
-app.MapPut("/api/contacts/{id:int}", async (int id, Contact m, ContactRepository contacts) =>
+app.MapPost("/api/contacts", async (Contact m, [AsParameters] Actor actor, ContactRepository contacts, ClientRepository clients, DaprClient dapr) =>
+{
+    if (await clients.GetAsync(m.ClientId) is null) return Results.NotFound();
+    var id = await contacts.AddAsync(m);
+    await PublishAuditAsync(dapr, "contact.created", actor, "Contact", id, m.FullName);
+    return Results.Ok(await contacts.GetAsync(id));
+});
+app.MapPut("/api/contacts/{id:int}", async (int id, Contact m, [AsParameters] Actor actor, ContactRepository contacts, DaprClient dapr) =>
 {
     var existing = await contacts.GetAsync(id);
     if (existing is null) return Results.NotFound();
     (m.Id, m.ClientId) = (id, existing.ClientId);
     await contacts.UpdateAsync(m);
+    await PublishAuditAsync(dapr, "contact.updated", actor, "Contact", id, m.FullName);
     return Results.Ok(m);
 });
-app.MapDelete("/api/contacts/{id:int}", async (int id, ContactRepository contacts) =>
+app.MapDelete("/api/contacts/{id:int}", async (int id, [AsParameters] Actor actor, ContactRepository contacts, DaprClient dapr) =>
 {
-    if (await contacts.GetAsync(id) is null) return Results.NotFound();
+    var contact = await contacts.GetAsync(id);
+    if (contact is null) return Results.NotFound();
     await contacts.DeleteAsync(id);
+    await PublishAuditAsync(dapr, "contact.deleted", actor, "Contact", id, contact.FullName);
     return Results.Ok();
 });
 
@@ -78,20 +93,29 @@ app.MapGet("/api/clients/{clientId:int}/opportunities", async (int clientId, Opp
     Results.Ok(await deals.ForClientAsync(clientId)));
 app.MapGet("/api/opportunities/{id:int}", async (int id, OpportunityRepository deals) =>
     await deals.GetAsync(id) is { } o ? Results.Ok(o) : Results.NotFound());
-app.MapPost("/api/opportunities", async (Opportunity m, OpportunityRepository deals, ClientRepository clients) =>
-    await clients.GetAsync(m.ClientId) is null ? Results.NotFound() : Results.Ok(await deals.GetAsync(await deals.AddAsync(m))));
-app.MapPut("/api/opportunities/{id:int}", async (int id, Opportunity m, OpportunityRepository deals) =>
+app.MapPost("/api/opportunities", async (Opportunity m, [AsParameters] Actor actor, OpportunityRepository deals, ClientRepository clients, DaprClient dapr) =>
+{
+    if (await clients.GetAsync(m.ClientId) is null) return Results.NotFound();
+    var id = await deals.AddAsync(m);
+    await PublishAuditAsync(dapr, "opportunity.created", actor, "Opportunity", id, m.Title);
+    return Results.Ok(await deals.GetAsync(id));
+});
+app.MapPut("/api/opportunities/{id:int}", async (int id, Opportunity m, [AsParameters] Actor actor, OpportunityRepository deals, DaprClient dapr) =>
 {
     var existing = await deals.GetAsync(id);
     if (existing is null) return Results.NotFound();
     (m.Id, m.ClientId) = (id, existing.ClientId);
     await deals.UpdateAsync(m);
+    await PublishAuditAsync(dapr, "opportunity.updated", actor, "Opportunity", id, m.Title);
     return Results.Ok(m);
 });
-app.MapPost("/api/opportunities/{id:int}/move", async (int id, string stage, OpportunityRepository deals) =>
+app.MapPost("/api/opportunities/{id:int}/move", async (int id, string stage, [AsParameters] Actor actor, OpportunityRepository deals, DaprClient dapr) =>
 {
     if (!Opportunity.Stages.Contains(stage)) return Results.BadRequest();
+    var deal = await deals.GetAsync(id);
     await deals.SetStageAsync(id, stage);
+    if (deal is not null && deal.Stage != stage)
+        await PublishAuditAsync(dapr, "opportunity.moved", actor, "Opportunity", id, $"{deal.Title}: {deal.Stage} to {stage}");
     return Results.Ok();
 });
 
@@ -101,19 +125,27 @@ app.MapGet("/api/clients/{clientId:int}/activities", async (int clientId, Activi
     Results.Ok(await activities.ForClientAsync(clientId)));
 app.MapGet("/api/activities/{id:int}", async (int id, ActivityRepository activities) =>
     await activities.GetAsync(id) is { } a ? Results.Ok(a) : Results.NotFound());
-app.MapPost("/api/activities", async (Activity m, ActivityRepository activities, ClientRepository clients) =>
-    await clients.GetAsync(m.ClientId) is null ? Results.NotFound() : Results.Ok(await activities.GetAsync(await activities.AddAsync(m))));
-app.MapPut("/api/activities/{id:int}", async (int id, Activity m, ActivityRepository activities) =>
+app.MapPost("/api/activities", async (Activity m, [AsParameters] Actor actor, ActivityRepository activities, ClientRepository clients, DaprClient dapr) =>
+{
+    if (await clients.GetAsync(m.ClientId) is null) return Results.NotFound();
+    var id = await activities.AddAsync(m);
+    await PublishAuditAsync(dapr, "task.created", actor, "Task", id, m.Subject);
+    return Results.Ok(await activities.GetAsync(id));
+});
+app.MapPut("/api/activities/{id:int}", async (int id, Activity m, [AsParameters] Actor actor, ActivityRepository activities, DaprClient dapr) =>
 {
     var existing = await activities.GetAsync(id);
     if (existing is null) return Results.NotFound();
     (m.Id, m.ClientId) = (id, existing.ClientId);
     await activities.UpdateAsync(m);
+    await PublishAuditAsync(dapr, "task.updated", actor, "Task", id, m.Subject);
     return Results.Ok(m);
 });
-app.MapPost("/api/activities/{id:int}/complete", async (int id, ActivityRepository activities) =>
+app.MapPost("/api/activities/{id:int}/complete", async (int id, [AsParameters] Actor actor, ActivityRepository activities, DaprClient dapr) =>
 {
+    var task = await activities.GetAsync(id);
     await activities.CompleteAsync(id);
+    if (task is not null) await PublishAuditAsync(dapr, "task.completed", actor, "Task", id, task.Subject);
     return Results.Ok();
 });
 

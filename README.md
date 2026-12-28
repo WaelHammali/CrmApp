@@ -49,7 +49,7 @@ dedicated administration area (user management, audit log, service health).
   data (e.g. showing a user's name next to an `OwnerId` on an opportunity), Web composes it by
   calling both services and joining in memory ("API composition").
 - **Audit events are fire-and-forget.** Identity and CRM publish to Redis via Dapr pub/sub on
-  user/login/client changes; Audit only ever *receives* events asynchronously, it's never called
+  sign-ins and every create/update/delete; Audit only ever *receives* events asynchronously, it's never called
   synchronously by anyone except Web's read-only Admin audit-log page.
 
 ## Run it locally (no Kubernetes, fastest loop)

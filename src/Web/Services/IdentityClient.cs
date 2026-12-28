@@ -5,7 +5,7 @@ namespace CrmApp.Services;
 
 // All calls go through the Dapr sidecar via service invocation (app-id "identity").
 // The Identity service enforces, at its sidecar, that only "web" may call it.
-public class IdentityClient(DaprClient dapr) : IIdentityClient
+public class IdentityClient(DaprClient dapr, IHttpContextAccessor http) : IIdentityClient
 {
     private const string AppId = "identity";
 
@@ -30,7 +30,7 @@ public class IdentityClient(DaprClient dapr) : IIdentityClient
     {
         try
         {
-            var user = await dapr.InvokeMethodAsync<object, User>(HttpMethod.Post, AppId, "api/users",
+            var user = await dapr.InvokeMethodAsync<object, User>(HttpMethod.Post, AppId, http.WithActor("api/users"),
                 new { FullName = fullName, Email = email, Password = password, Role = role, IsActive = isActive });
             return (true, null, user);
         }
@@ -44,7 +44,7 @@ public class IdentityClient(DaprClient dapr) : IIdentityClient
     {
         try
         {
-            var user = await dapr.InvokeMethodAsync<object, User>(HttpMethod.Put, AppId, $"api/users/{id}",
+            var user = await dapr.InvokeMethodAsync<object, User>(HttpMethod.Put, AppId, http.WithActor($"api/users/{id}"),
                 new { FullName = fullName, Email = email, Role = role, IsActive = isActive, NewPassword = newPassword });
             return (true, null, user);
         }
@@ -79,10 +79,10 @@ public class IdentityClient(DaprClient dapr) : IIdentityClient
         dapr.InvokeMethodAsync<List<ApiToken>>(HttpMethod.Get, AppId, $"api/users/{userId}/tokens");
 
     public Task<GenerateTokenResult> GenerateTokenAsync(int userId, string label) =>
-        dapr.InvokeMethodAsync<object, GenerateTokenResult>(HttpMethod.Post, AppId, $"api/users/{userId}/tokens", new { Label = label });
+        dapr.InvokeMethodAsync<object, GenerateTokenResult>(HttpMethod.Post, AppId, http.WithActor($"api/users/{userId}/tokens"), new { Label = label });
 
     public Task RevokeTokenAsync(int userId, int tokenId) =>
-        dapr.InvokeMethodAsync(HttpMethod.Post, AppId, $"api/users/{userId}/tokens/{tokenId}/revoke");
+        dapr.InvokeMethodAsync(HttpMethod.Post, AppId, http.WithActor($"api/users/{userId}/tokens/{tokenId}/revoke"));
 
     private static bool IsConflict(InvocationException ex) =>
         ex.Response?.StatusCode == System.Net.HttpStatusCode.Conflict;

@@ -5,7 +5,7 @@ namespace CrmApp.Services;
 
 // All calls go through the Dapr sidecar via service invocation (app-id "crm").
 // The CRM service enforces, at its sidecar, that only "web" may call it.
-public class CrmClient(DaprClient dapr) : ICrmClient
+public class CrmClient(DaprClient dapr, IHttpContextAccessor http) : ICrmClient
 {
     private const string AppId = "crm";
 
@@ -22,9 +22,10 @@ public class CrmClient(DaprClient dapr) : ICrmClient
         catch (InvocationException ex) when (IsNotFound(ex)) { return null; }
     }
 
-    public Task<Client> AddClientAsync(Client m) => dapr.InvokeMethodAsync<Client, Client>(HttpMethod.Post, AppId, "api/clients", m);
-    public Task<Client> UpdateClientAsync(int id, Client m) => dapr.InvokeMethodAsync<Client, Client>(HttpMethod.Put, AppId, $"api/clients/{id}", m);
-    public Task DeleteClientAsync(int id) => dapr.InvokeMethodAsync(HttpMethod.Delete, AppId, $"api/clients/{id}");
+    public Task<Client> AddClientAsync(Client m) => dapr.InvokeMethodAsync<Client, Client>(HttpMethod.Post, AppId, http.WithActor("api/clients"), m);
+    public Task<Client> UpdateClientAsync(int id, Client m) => dapr.InvokeMethodAsync<Client, Client>(HttpMethod.Put, AppId, http.WithActor($"api/clients/{id}"), m);
+    public Task DeleteClientAsync(int id) =>
+        dapr.InvokeMethodAsync(HttpMethod.Delete, AppId, http.WithActor($"api/clients/{id}"));
     public Task<DashboardStats> StatsAsync() => dapr.InvokeMethodAsync<DashboardStats>(HttpMethod.Get, AppId, "api/dashboard/stats");
 
     // ---- Contacts ----
@@ -39,12 +40,13 @@ public class CrmClient(DaprClient dapr) : ICrmClient
 
     public async Task<Contact?> AddContactAsync(Contact m)
     {
-        try { return await dapr.InvokeMethodAsync<Contact, Contact>(HttpMethod.Post, AppId, "api/contacts", m); }
+        try { return await dapr.InvokeMethodAsync<Contact, Contact>(HttpMethod.Post, AppId, http.WithActor("api/contacts"), m); }
         catch (InvocationException ex) when (IsNotFound(ex)) { return null; }
     }
 
-    public Task<Contact> UpdateContactAsync(int id, Contact m) => dapr.InvokeMethodAsync<Contact, Contact>(HttpMethod.Put, AppId, $"api/contacts/{id}", m);
-    public Task DeleteContactAsync(int id) => dapr.InvokeMethodAsync(HttpMethod.Delete, AppId, $"api/contacts/{id}");
+    public Task<Contact> UpdateContactAsync(int id, Contact m) => dapr.InvokeMethodAsync<Contact, Contact>(HttpMethod.Put, AppId, http.WithActor($"api/contacts/{id}"), m);
+    public Task DeleteContactAsync(int id) =>
+        dapr.InvokeMethodAsync(HttpMethod.Delete, AppId, http.WithActor($"api/contacts/{id}"));
 
     // ---- Opportunities ----
     public Task<List<Opportunity>> GetOpportunitiesAsync() => dapr.InvokeMethodAsync<List<Opportunity>>(HttpMethod.Get, AppId, "api/opportunities");
@@ -60,12 +62,12 @@ public class CrmClient(DaprClient dapr) : ICrmClient
 
     public async Task<Opportunity?> AddOpportunityAsync(Opportunity m)
     {
-        try { return await dapr.InvokeMethodAsync<Opportunity, Opportunity>(HttpMethod.Post, AppId, "api/opportunities", m); }
+        try { return await dapr.InvokeMethodAsync<Opportunity, Opportunity>(HttpMethod.Post, AppId, http.WithActor("api/opportunities"), m); }
         catch (InvocationException ex) when (IsNotFound(ex)) { return null; }
     }
 
-    public Task<Opportunity> UpdateOpportunityAsync(int id, Opportunity m) => dapr.InvokeMethodAsync<Opportunity, Opportunity>(HttpMethod.Put, AppId, $"api/opportunities/{id}", m);
-    public Task MoveOpportunityAsync(int id, string stage) => dapr.InvokeMethodAsync(HttpMethod.Post, AppId, $"api/opportunities/{id}/move?stage={Uri.EscapeDataString(stage)}");
+    public Task<Opportunity> UpdateOpportunityAsync(int id, Opportunity m) => dapr.InvokeMethodAsync<Opportunity, Opportunity>(HttpMethod.Put, AppId, http.WithActor($"api/opportunities/{id}"), m);
+    public Task MoveOpportunityAsync(int id, string stage) => dapr.InvokeMethodAsync(HttpMethod.Post, AppId, http.WithActor($"api/opportunities/{id}/move?stage={Uri.EscapeDataString(stage)}"));
 
     // ---- Activities (tasks) ----
     public Task<List<Activity>> OpenActivitiesAsync(int? userId) =>
@@ -82,12 +84,12 @@ public class CrmClient(DaprClient dapr) : ICrmClient
 
     public async Task<Activity?> AddActivityAsync(Activity m)
     {
-        try { return await dapr.InvokeMethodAsync<Activity, Activity>(HttpMethod.Post, AppId, "api/activities", m); }
+        try { return await dapr.InvokeMethodAsync<Activity, Activity>(HttpMethod.Post, AppId, http.WithActor("api/activities"), m); }
         catch (InvocationException ex) when (IsNotFound(ex)) { return null; }
     }
 
-    public Task<Activity> UpdateActivityAsync(int id, Activity m) => dapr.InvokeMethodAsync<Activity, Activity>(HttpMethod.Put, AppId, $"api/activities/{id}", m);
-    public Task CompleteActivityAsync(int id) => dapr.InvokeMethodAsync(HttpMethod.Post, AppId, $"api/activities/{id}/complete");
+    public Task<Activity> UpdateActivityAsync(int id, Activity m) => dapr.InvokeMethodAsync<Activity, Activity>(HttpMethod.Put, AppId, http.WithActor($"api/activities/{id}"), m);
+    public Task CompleteActivityAsync(int id) => dapr.InvokeMethodAsync(HttpMethod.Post, AppId, http.WithActor($"api/activities/{id}/complete"));
 
     private static bool IsNotFound(InvocationException ex) => ex.Response?.StatusCode == System.Net.HttpStatusCode.NotFound;
 }

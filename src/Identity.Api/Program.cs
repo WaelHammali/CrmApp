@@ -48,14 +48,16 @@ app.MapGet("/api/users/{id:int}/stamp", async (int id, UserRepository users) =>
         ? Results.Ok(new { u.IsActive, u.Role, Stamp = u.PasswordHash[^16..] })
         : Results.NotFound());
 
-app.MapPost("/api/users/first-admin", async (CreateUserRequest r, UserRepository users, IPasswordHasher<User> hasher) =>
+app.MapPost("/api/users/first-admin", async (CreateUserRequest r, UserRepository users, IPasswordHasher<User> hasher, DaprClient dapr) =>
 {
     var user = new User { FullName = r.FullName, Email = r.Email, Role = Roles.Admin, IsActive = true };
     user.PasswordHash = hasher.HashPassword(user, r.Password);
-    return await users.AddFirstAdminAsync(user) ? Results.Ok(ToDto(user)) : Results.Conflict("An administrator already exists.");
+    if (!await users.AddFirstAdminAsync(user)) return Results.Conflict("An administrator already exists.");
+    await PublishAuditAsync(dapr, "user.created", r.Email, null, "User", null, true, $"{r.Email} (first administrator)");
+    return Results.Ok(ToDto(user));
 });
 
-app.MapPost("/api/users", async (CreateUserRequest r, UserRepository users, IPasswordHasher<User> hasher, DaprClient dapr) =>
+app.MapPost("/api/users", async (CreateUserRequest r, [AsParameters] Actor actor, UserRepository users, IPasswordHasher<User> hasher, DaprClient dapr) =>
 {
     if (await users.GetByEmailAsync(r.Email) is not null)
         return Results.Conflict(new { error = "This email is already used." });
@@ -63,21 +65,25 @@ app.MapPost("/api/users", async (CreateUserRequest r, UserRepository users, IPas
     user.PasswordHash = hasher.HashPassword(user, r.Password);
     var id = await users.AddAsync(user);
     user.Id = id;
-    await PublishAuditAsync(dapr, "user.created", null, null, "User", id.ToString(), true, $"{r.Email} ({r.Role})");
+    await PublishAuditAsync(dapr, "user.created", actor.ActorEmail, actor.ActorId, "User", id.ToString(), true, $"{r.Email} ({r.Role})");
     return Results.Ok(ToDto(user));
 });
 
-app.MapPut("/api/users/{id:int}", async (int id, UpdateUserRequest r, UserRepository users, IPasswordHasher<User> hasher, DaprClient dapr) =>
+app.MapPut("/api/users/{id:int}", async (int id, UpdateUserRequest r, [AsParameters] Actor actor, UserRepository users, IPasswordHasher<User> hasher, DaprClient dapr) =>
 {
     var user = await users.GetByIdAsync(id);
     if (user is null) return Results.NotFound();
     var dup = await users.GetByEmailAsync(r.Email);
     if (dup is not null && dup.Id != id) return Results.Conflict(new { error = "This email is already used." });
+    var changes = new List<string>();
+    if (user.Role != r.Role) changes.Add($"role {user.Role} to {r.Role}");
+    if (user.IsActive != r.IsActive) changes.Add(r.IsActive ? "enabled" : "disabled");
+    if (!string.IsNullOrEmpty(r.NewPassword)) changes.Add("password changed");
     (user.FullName, user.Email, user.Role, user.IsActive) = (r.FullName, r.Email, r.Role, r.IsActive);
     if (!string.IsNullOrEmpty(r.NewPassword)) user.PasswordHash = hasher.HashPassword(user, r.NewPassword);
     await users.UpdateAsync(user);
-    await PublishAuditAsync(dapr, "user.updated", null, null, "User", id.ToString(), true,
-        r.IsActive ? null : "disabled");
+    await PublishAuditAsync(dapr, "user.updated", actor.ActorEmail, actor.ActorId, "User", id.ToString(), true,
+        changes.Count == 0 ? user.Email : $"{user.Email}: {string.Join(", ", changes)}");
     return Results.Ok(ToDto(user));
 });
 
@@ -98,19 +104,19 @@ app.MapPost("/api/users/verify", async (VerifyCredentialsRequest r, UserReposito
 app.MapGet("/api/users/{id:int}/tokens", async (int id, TokenRepository tokens) =>
     Results.Ok((await tokens.ForUserAsync(id)).Select(t => new TokenDto(t.Id, t.Label, t.CreatedAt, t.IsActive))));
 
-app.MapPost("/api/users/{id:int}/tokens", async (int id, GenerateTokenRequest r, UserRepository users, TokenRepository tokens, DaprClient dapr) =>
+app.MapPost("/api/users/{id:int}/tokens", async (int id, GenerateTokenRequest r, [AsParameters] Actor actor, UserRepository users, TokenRepository tokens, DaprClient dapr) =>
 {
     if (await users.GetByIdAsync(id) is null) return Results.NotFound();
     var label = string.IsNullOrWhiteSpace(r.Label) ? "Token" : r.Label;
     var (tokenId, raw) = await tokens.GenerateAsync(id, label);
-    await PublishAuditAsync(dapr, "token.generated", null, null, "ApiToken", tokenId.ToString(), true, label);
+    await PublishAuditAsync(dapr, "token.generated", actor.ActorEmail, actor.ActorId, "ApiToken", tokenId.ToString(), true, label);
     return Results.Ok(new GenerateTokenResult(tokenId, raw));
 });
 
-app.MapPost("/api/users/{userId:int}/tokens/{id:int}/revoke", async (int userId, int id, TokenRepository tokens, DaprClient dapr) =>
+app.MapPost("/api/users/{userId:int}/tokens/{id:int}/revoke", async (int userId, int id, [AsParameters] Actor actor, TokenRepository tokens, DaprClient dapr) =>
 {
     await tokens.RevokeAsync(id, userId);
-    await PublishAuditAsync(dapr, "token.revoked", null, null, "ApiToken", id.ToString(), true, null);
+    await PublishAuditAsync(dapr, "token.revoked", actor.ActorEmail, actor.ActorId, "ApiToken", id.ToString(), true, null);
     return Results.Ok();
 });
 

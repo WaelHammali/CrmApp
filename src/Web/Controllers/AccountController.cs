@@ -83,6 +83,7 @@ public class AccountController(IIdentityClient identity) : Controller
         {
             new(ClaimTypes.NameIdentifier, user.Id.ToString()),
             new(ClaimTypes.Name, user.FullName),
+            new(ClaimTypes.Email, user.Email),
             new(ClaimTypes.Role, user.Role),
             new("stamp", user.PasswordStamp ?? "")
         };
