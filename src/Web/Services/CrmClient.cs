@@ -91,5 +91,14 @@ public class CrmClient(DaprClient dapr, IHttpContextAccessor http) : ICrmClient
     public Task<Activity> UpdateActivityAsync(int id, Activity m) => dapr.InvokeMethodAsync<Activity, Activity>(HttpMethod.Put, AppId, http.WithActor($"api/activities/{id}"), m);
     public Task CompleteActivityAsync(int id) => dapr.InvokeMethodAsync(HttpMethod.Post, AppId, http.WithActor($"api/activities/{id}/complete"));
 
+    public Task<List<Activity>> DoneActivitiesAsync() =>
+        dapr.InvokeMethodAsync<List<Activity>>(HttpMethod.Get, AppId, "api/activities?done=true");
+
+    public Task<List<TaskComment>> CommentsAsync(int activityId) =>
+        dapr.InvokeMethodAsync<List<TaskComment>>(HttpMethod.Get, AppId, $"api/activities/{activityId}/comments");
+
+    public Task AddCommentAsync(int activityId, string body) =>
+        dapr.InvokeMethodAsync(HttpMethod.Post, AppId, http.WithActor($"api/activities/{activityId}/comments"), new { Body = body });
+
     private static bool IsNotFound(InvocationException ex) => ex.Response?.StatusCode == System.Net.HttpStatusCode.NotFound;
 }

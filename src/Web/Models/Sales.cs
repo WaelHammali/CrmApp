@@ -34,5 +34,18 @@ public class Activity
 
     public string? ClientName { get; set; }
     public string? AssignedName { get; set; }
+    public DateTime? CompletedAt { get; set; }
+    public int? CompletedById { get; set; }
+    public string? CompletedByName { get; set; }
+    public int CommentCount { get; set; }
     public bool IsOverdue => !IsDone && DueDate.Date < DateTime.Today;
+}
+
+public class TaskComment
+{
+    public int Id { get; set; }
+    public int AuthorId { get; set; }
+    public string Body { get; set; } = "";
+    public DateTime CreatedAt { get; set; }
+    public string? AuthorName { get; set; }
 }

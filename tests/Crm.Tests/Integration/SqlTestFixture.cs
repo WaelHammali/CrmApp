@@ -65,6 +65,16 @@ public sealed class SqlTestFixture
                 Label NVARCHAR(100) NOT NULL, TokenHash NVARCHAR(64) NOT NULL UNIQUE,
                 CreatedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(), RevokedAt DATETIME2 NULL);
             """);
+        Exec(conn, """
+            DECLARE @check SYSNAME = (SELECT name FROM sys.check_constraints
+                WHERE parent_object_id = OBJECT_ID('Users') AND definition LIKE '%Role%' AND definition NOT LIKE '%ViceAdmin%');
+            IF @check IS NOT NULL
+            BEGIN
+                DECLARE @sql NVARCHAR(400) = N'ALTER TABLE Users DROP CONSTRAINT ' + QUOTENAME(@check);
+                EXEC (@sql);
+                ALTER TABLE Users ADD CONSTRAINT CK_Users_Role CHECK (Role IN ('Admin','ViceAdmin','User'));
+            END
+            """);
         Exec(conn, "DELETE FROM ApiTokens; DELETE FROM Users; DBCC CHECKIDENT ('Users', RESEED, 0); DBCC CHECKIDENT ('ApiTokens', RESEED, 0);");
     }
 
@@ -93,6 +103,21 @@ public sealed class SqlTestFixture
                 AssignedToId INT NOT NULL, Type NVARCHAR(20) NOT NULL CHECK (Type IN ('Call','Meeting','Email','Task')),
                 Subject NVARCHAR(150) NOT NULL, Notes NVARCHAR(2000) NULL, DueDate DATE NOT NULL,
                 IsDone BIT NOT NULL DEFAULT 0, CreatedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME());
+            """);
+        Exec(conn, """
+            IF COL_LENGTH('Activities', 'CompletedAt') IS NULL
+            ALTER TABLE Activities ADD CompletedAt DATETIME2 NULL, CompletedById INT NULL;
+            -- AuthorId refers to a user in the Identity service; no cross-database foreign key.
+            IF OBJECT_ID('TaskComments') IS NULL
+            CREATE TABLE TaskComments (
+                Id         INT IDENTITY PRIMARY KEY,
+                ActivityId INT NOT NULL REFERENCES Activities(Id) ON DELETE CASCADE,
+                AuthorId   INT NOT NULL,
+                Body       NVARCHAR(1000) NOT NULL,
+                CreatedAt  DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()
+            );
+            IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_TaskComments_ActivityId')
+            CREATE INDEX IX_TaskComments_ActivityId ON TaskComments(ActivityId);
             """);
         Exec(conn, """
             DELETE FROM Activities; DELETE FROM Opportunities; DELETE FROM Contacts; DELETE FROM Clients;

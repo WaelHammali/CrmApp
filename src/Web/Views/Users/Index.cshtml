@@ -11,7 +11,7 @@
         @foreach (var u in Model)
         {
             <tr><td class="fw-semibold">@u.FullName</td><td>@u.Email</td>
-                <td><span class="tag @(u.Role == Roles.Admin ? "brand-tag" : "")">@u.Role</span></td>
+                <td><span class="tag @(u.Role == Roles.User ? "" : "brand-tag")">@Roles.Label(u.Role)</span></td>
                 <td><span class="tag @(u.IsActive ? "good" : "bad")">@(u.IsActive ? "Active" : "Disabled")</span></td>
                 <td class="text-end"><a asp-action="Edit" asp-route-id="@u.Id">Edit</a></td></tr>
         }

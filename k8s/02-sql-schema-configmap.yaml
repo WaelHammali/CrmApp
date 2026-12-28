@@ -73,6 +73,20 @@ data:
         CreatedAt    DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()
     );
     GO
+    IF COL_LENGTH('Activities', 'CompletedAt') IS NULL
+    ALTER TABLE Activities ADD CompletedAt DATETIME2 NULL, CompletedById INT NULL;
+    -- AuthorId refers to a user in the Identity service; no cross-database foreign key.
+    IF OBJECT_ID('TaskComments') IS NULL
+    CREATE TABLE TaskComments (
+        Id         INT IDENTITY PRIMARY KEY,
+        ActivityId INT NOT NULL REFERENCES Activities(Id) ON DELETE CASCADE,
+        AuthorId   INT NOT NULL,
+        Body       NVARCHAR(1000) NOT NULL,
+        CreatedAt  DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()
+    );
+    IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_TaskComments_ActivityId')
+    CREATE INDEX IX_TaskComments_ActivityId ON TaskComments(ActivityId);
+    GO
   identity.sql: |
     IF DB_ID('CrmApp_Identity') IS NULL CREATE DATABASE CrmApp_Identity;
     GO
@@ -84,7 +98,7 @@ data:
         FullName     NVARCHAR(100) NOT NULL,
         Email        NVARCHAR(150) NOT NULL UNIQUE,
         PasswordHash NVARCHAR(500) NOT NULL,
-        Role         NVARCHAR(20)  NOT NULL CHECK (Role IN ('Admin','User')),
+        Role         NVARCHAR(20)  NOT NULL CHECK (Role IN ('Admin','ViceAdmin','User')),
         IsActive     BIT NOT NULL DEFAULT 1,
         CreatedAt    DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()
     );
@@ -99,6 +113,16 @@ data:
     );
     IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_ApiTokens_UserId')
     CREATE INDEX IX_ApiTokens_UserId ON ApiTokens(UserId);
+    GO
+    -- Databases created before the ViceAdmin role existed only accept Admin and User.
+    DECLARE @check SYSNAME = (SELECT name FROM sys.check_constraints
+        WHERE parent_object_id = OBJECT_ID('Users') AND definition LIKE '%Role%' AND definition NOT LIKE '%ViceAdmin%');
+    IF @check IS NOT NULL
+    BEGIN
+        DECLARE @sql NVARCHAR(400) = N'ALTER TABLE Users DROP CONSTRAINT ' + QUOTENAME(@check);
+        EXEC (@sql);
+        ALTER TABLE Users ADD CONSTRAINT CK_Users_Role CHECK (Role IN ('Admin','ViceAdmin','User'));
+    END
     GO
 kind: ConfigMap
 metadata:

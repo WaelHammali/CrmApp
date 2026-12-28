@@ -44,7 +44,11 @@ public class AuditEventTests(SqlTestFixture sql)
         await http.PostAsync($"api/opportunities/{deal}/move?stage=Won&{Actor}", null);
         var task = await Post(http, "api/activities", new { ClientId = client, AssignedToId = 1, Type = "Call", Subject = "Ring", DueDate = "2027-01-01" });
         await http.PutAsJsonAsync($"api/activities/{task}?{Actor}", new { AssignedToId = 1, Type = "Call", Subject = "Ring", DueDate = "2027-01-02" });
+        await http.PostAsJsonAsync($"api/activities/{task}/comments?{Actor}", new { Body = "Went well" });
         await http.PostAsync($"api/activities/{task}/complete?{Actor}", null);
+        var open = await http.GetFromJsonAsync<List<Crm.Api.Models.Activity>>("api/activities");
+        var done = await http.GetFromJsonAsync<List<Crm.Api.Models.Activity>>("api/activities?done=true");
+        var comments = await http.GetFromJsonAsync<List<Crm.Api.Models.TaskComment>>($"api/activities/{task}/comments");
         await http.DeleteAsync($"api/clients/{client}?{Actor}");
 
         Assert.Equal(
@@ -52,10 +56,15 @@ public class AuditEventTests(SqlTestFixture sql)
             "client.created Acme", "client.updated Acme 2",
             "contact.created Bob", "contact.updated Bobby", "contact.deleted Bobby",
             "opportunity.created Deal", "opportunity.updated Deal", "opportunity.moved Deal: Lead to Won",
-            "task.created Ring", "task.updated Ring", "task.completed Ring",
+            "task.created Ring", "task.updated Ring", "task.commented Ring", "task.completed Ring",
             "client.deleted Acme 2",
         ], events.Select(e => $"{e.Action} {e.Details}"));
         Assert.All(events, e => Assert.Equal((42, "alice@x.com"), (e.ActorId, e.ActorEmail)));
+        Assert.Empty(open!);
+        var finished = Assert.Single(done!);
+        Assert.Equal((42, 1), (finished.CompletedById, finished.CommentCount));
+        Assert.NotNull(finished.CompletedAt);
+        Assert.Equal((42, "Went well"), (comments!.Single().AuthorId, comments!.Single().Body));
     }
 
     [Fact]
@@ -76,10 +85,10 @@ public class AuditEventTests(SqlTestFixture sql)
 
         var id = await Post(http, "api/users", new { FullName = "Jo", Email = "jo@x.com", Password = "secret-pass", Role = "User", IsActive = true });
         await http.PutAsJsonAsync($"api/users/{id}?{Actor}",
-            new { FullName = "Jo", Email = "jo@x.com", Role = "Admin", IsActive = false, NewPassword = "other-pass" });
+            new { FullName = "Jo", Email = "jo@x.com", Role = "ViceAdmin", IsActive = false, NewPassword = "other-pass" });
 
         Assert.Equal(
-            ["user.created jo@x.com (User)", "user.updated jo@x.com: role User to Admin, disabled, password changed"],
+            ["user.created jo@x.com (User)", "user.updated jo@x.com: role User to ViceAdmin, disabled, password changed"],
             events.Select(e => $"{e.Action} {e.Details}"));
         Assert.All(events, e => Assert.Equal((42, "alice@x.com"), (e.ActorId, e.ActorEmail)));
     }

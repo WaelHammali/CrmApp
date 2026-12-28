@@ -156,4 +156,6 @@ k8s/             Kubernetes manifests, applied in filename order (00-, 01-, 02-,
 
 - **Admin**: everything User can do, plus user management, the audit log, and the service
   health dashboard. An admin cannot deactivate or demote their own account (self-lockout guard).
-- **User**: clients, contacts, opportunities, tasks.
+- **Vice admin**: everything User can do, plus creating, editing and assigning tasks.
+- **User**: clients, contacts and opportunities. Sees and comments on everyone's tasks, but only
+  completes their own and cannot create or assign any. Done tasks move to the History tab.

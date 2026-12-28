@@ -48,3 +48,17 @@ CREATE TABLE Activities (
     CreatedAt    DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()
 );
 GO
+IF COL_LENGTH('Activities', 'CompletedAt') IS NULL
+ALTER TABLE Activities ADD CompletedAt DATETIME2 NULL, CompletedById INT NULL;
+-- AuthorId refers to a user in the Identity service; no cross-database foreign key.
+IF OBJECT_ID('TaskComments') IS NULL
+CREATE TABLE TaskComments (
+    Id         INT IDENTITY PRIMARY KEY,
+    ActivityId INT NOT NULL REFERENCES Activities(Id) ON DELETE CASCADE,
+    AuthorId   INT NOT NULL,
+    Body       NVARCHAR(1000) NOT NULL,
+    CreatedAt  DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()
+);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_TaskComments_ActivityId')
+CREATE INDEX IX_TaskComments_ActivityId ON TaskComments(ActivityId);
+GO

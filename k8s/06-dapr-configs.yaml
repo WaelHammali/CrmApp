@@ -68,6 +68,7 @@ spec:
           - { name: api/activities, httpVerb: ["GET", "POST", "PUT"], action: allow }
           - { name: api/activities/*, httpVerb: ["GET", "PUT"], action: allow }
           - { name: api/activities/*/complete, httpVerb: ["POST"], action: allow }
+          - { name: api/activities/*/comments, httpVerb: ["GET", "POST"], action: allow }
 ---
 # Web also reads the audit log (Admin area), so, unlike Phase 2's local-only draft, Audit must
 # allow Web's service-invocation calls too — it isn't invocation-only-via-pubsub anymore.

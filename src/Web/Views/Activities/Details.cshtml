@@ -1,0 +1,56 @@
+@using System.Security.Claims
+@model TaskDetails
+@{
+    var t = Model.Task;
+    ViewData["Title"] = t.Subject;
+    var isMine = User.FindFirstValue(ClaimTypes.NameIdentifier) == t.AssignedToId.ToString();
+}
+<div class="page-head">
+    <div><a class="crumb" asp-action="Index">Tasks</a><h1>@t.Subject</h1></div>
+    @if (User.CanManageTasks())
+    {
+        <div class="actions"><a class="btn btn-quiet" asp-action="Edit" asp-route-id="@t.Id">Edit</a></div>
+    }
+</div>
+<dl class="facts">
+    <div><dt>Status</dt><dd><span class="tag @(t.IsDone ? "good" : t.IsOverdue ? "bad" : "brand-tag")">@(t.IsDone ? "Done" : t.IsOverdue ? "Overdue" : "Open")</span></dd></div>
+    <div><dt>Client</dt><dd><a asp-controller="Clients" asp-action="Details" asp-route-id="@t.ClientId">@t.ClientName</a></dd></div>
+    <div><dt>Assigned to</dt><dd>@t.AssignedName</dd></div>
+    <div><dt>Type</dt><dd>@t.Type</dd></div>
+    <div><dt>Due</dt><dd>@t.DueDate.ToString("MMM d, yyyy")</dd></div>
+    @if (t.CompletedAt is { } at)
+    {
+        <div><dt>Completed</dt><dd>@at.ToString("MMM d, yyyy, HH:mm") UTC@(t.CompletedByName is null ? "" : $" by {t.CompletedByName}")</dd></div>
+    }
+</dl>
+@if (!string.IsNullOrEmpty(t.Notes))
+{
+    <section class="panel form-panel"><div class="panel-head"><h2>Instructions</h2></div><div class="panel-body prewrap">@t.Notes</div></section>
+}
+<section class="panel form-panel">
+    <div class="panel-head"><h2>Comments</h2></div>
+    @if (Model.Comments.Count == 0)
+    {
+        <div class="empty">No comments yet.</div>
+    }
+    else
+    {
+        <ul class="comments">
+        @foreach (var c in Model.Comments)
+        {
+            <li><div><b>@c.AuthorName</b> <time datetime="@c.CreatedAt.ToString("s")Z">@c.CreatedAt.ToString("MMM d, HH:mm") UTC</time></div><p class="prewrap">@c.Body</p></li>
+        }
+        </ul>
+    }
+    <form asp-action="Comment" asp-route-id="@t.Id" method="post" class="panel-body border-top">
+        <label class="form-label" for="comment">@(!t.IsDone && (isMine || User.CanManageTasks()) ? "Comment, or say how it went and mark the task done" : "Add a comment")</label>
+        <textarea id="comment" name="comment" class="form-control" rows="3" maxlength="1000"></textarea>
+        <div class="form-actions">
+            @if (!t.IsDone && (isMine || User.CanManageTasks()))
+            {
+                <button class="btn btn-primary" asp-action="Complete" asp-route-id="@t.Id">Mark done</button>
+            }
+            <button class="btn btn-quiet">Add comment</button>
+        </div>
+    </form>
+</section>

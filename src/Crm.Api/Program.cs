@@ -120,7 +120,8 @@ app.MapPost("/api/opportunities/{id:int}/move", async (int id, string stage, [As
 });
 
 // ---- Activities (tasks) ----
-app.MapGet("/api/activities", async (int? userId, ActivityRepository activities) => Results.Ok(await activities.OpenAsync(userId)));
+app.MapGet("/api/activities", async (int? userId, bool? done, ActivityRepository activities) =>
+    Results.Ok(done == true ? await activities.DoneAsync() : await activities.OpenAsync(userId)));
 app.MapGet("/api/clients/{clientId:int}/activities", async (int clientId, ActivityRepository activities) =>
     Results.Ok(await activities.ForClientAsync(clientId)));
 app.MapGet("/api/activities/{id:int}", async (int id, ActivityRepository activities) =>
@@ -137,15 +138,27 @@ app.MapPut("/api/activities/{id:int}", async (int id, Activity m, [AsParameters]
     var existing = await activities.GetAsync(id);
     if (existing is null) return Results.NotFound();
     (m.Id, m.ClientId) = (id, existing.ClientId);
-    await activities.UpdateAsync(m);
+    await activities.UpdateAsync(m, actor.ActorId);
     await PublishAuditAsync(dapr, "task.updated", actor, "Task", id, m.Subject);
     return Results.Ok(m);
 });
 app.MapPost("/api/activities/{id:int}/complete", async (int id, [AsParameters] Actor actor, ActivityRepository activities, DaprClient dapr) =>
 {
     var task = await activities.GetAsync(id);
-    await activities.CompleteAsync(id);
+    await activities.CompleteAsync(id, actor.ActorId);
     if (task is not null) await PublishAuditAsync(dapr, "task.completed", actor, "Task", id, task.Subject);
+    return Results.Ok();
+});
+app.MapGet("/api/activities/{id:int}/comments", async (int id, ActivityRepository activities) =>
+    Results.Ok(await activities.CommentsAsync(id)));
+app.MapPost("/api/activities/{id:int}/comments", async (int id, CommentRequest r, [AsParameters] Actor actor, ActivityRepository activities, DaprClient dapr) =>
+{
+    var body = r.Body?.Trim();
+    if (actor.ActorId is null || string.IsNullOrEmpty(body) || body.Length > 1000) return Results.BadRequest();
+    var task = await activities.GetAsync(id);
+    if (task is null) return Results.NotFound();
+    await activities.AddCommentAsync(id, actor.ActorId.Value, body);
+    await PublishAuditAsync(dapr, "task.commented", actor, "Task", id, task.Subject);
     return Results.Ok();
 });
 

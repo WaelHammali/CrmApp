@@ -49,10 +49,24 @@ public class Activity
     [StringLength(2000)] public string? Notes { get; set; }
     public DateTime DueDate { get; set; } = DateTime.Today;
     public bool IsDone { get; set; }
+    public DateTime? CompletedAt { get; set; }
+    public int? CompletedById { get; set; }
 
     public string? ClientName { get; set; }
+    public int CommentCount { get; set; }
     public bool IsOverdue => !IsDone && DueDate.Date < DateTime.Today;
 }
+
+public class TaskComment
+{
+    public int Id { get; set; }
+    public int ActivityId { get; set; }
+    public int AuthorId { get; set; } // Owned by the Identity service; resolved by API composition in Web.
+    public string Body { get; set; } = "";
+    public DateTime CreatedAt { get; set; }
+}
+
+public record CommentRequest(string? Body);
 
 public record DashboardStats(int Clients, int Contacts);
 public record StageTotal(string Stage, int Count, decimal Total);

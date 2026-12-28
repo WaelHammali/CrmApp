@@ -36,7 +36,7 @@
             <div class="jobs">
                 <div><h3>Keep client records</h3><p>Store companies with their contacts, job titles, emails and phone numbers. Search by name, email or city.</p></div>
                 <div><h3>Follow the money</h3><p>Give each opportunity an amount, an owner, a stage and an expected close date. The dashboard adds it all up.</p></div>
-                <div><h3>Never miss a follow-up</h3><p>Plan calls, meetings and emails, assign them to a colleague, and see overdue ones marked in red.</p></div>
+                <div><h3>Never miss a follow-up</h3><p>Managers assign calls, meetings and emails. Each person completes their own and comments on how it went.</p></div>
             </div>
         </div>
     </section>
@@ -59,18 +59,19 @@
 
     <section class="block" id="roles">
         <div class="wrap">
-            <h2>Two roles, clear limits</h2>
+            <h2>Three roles, clear limits</h2>
             <p class="lede">Accounts are created by an administrator. Disabling an account or changing its role signs that person out on their next click.</p>
             <div class="roles table-wrap">
                 <table class="table">
-                    <thead><tr><th scope="col">Permission</th><th scope="col">User</th><th scope="col">Admin</th></tr></thead>
+                    <thead><tr><th scope="col">Permission</th><th scope="col">User</th><th scope="col">Vice admin</th><th scope="col">Admin</th></tr></thead>
                     <tbody>
-                    @foreach (var (what, user) in new[] {
-                        ("Manage clients, contacts, deals and tasks", true), ("Delete a client", false),
-                        ("Create accounts, change roles, reset passwords", false),
-                        ("Search the audit log, including failed sign-ins", false), ("Check the health of every service", false) })
+                    @foreach (var (what, user, vice) in new[] {
+                        ("Manage clients, contacts and deals", true, true), ("Complete own tasks, comment on any task", true, true),
+                        ("Create and assign tasks", false, true), ("Delete a client", false, false),
+                        ("Create accounts, change roles, reset passwords", false, false),
+                        ("Search the audit log, including failed sign-ins", false, false), ("Check the health of every service", false, false) })
                     {
-                        <tr><td>@what</td><td>@(user ? "Yes" : "No")</td><td>Yes</td></tr>
+                        <tr><td>@what</td><td>@(user ? "Yes" : "No")</td><td>@(vice ? "Yes" : "No")</td><td>Yes</td></tr>
                     }
                     </tbody>
                 </table>

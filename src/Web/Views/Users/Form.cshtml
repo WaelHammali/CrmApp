@@ -24,7 +24,8 @@
     </div>
     <div class="mb-3">
         <label asp-for="Role" class="form-label"></label>
-        <select asp-for="Role" class="form-select"><option>User</option><option>Admin</option></select>
+        <select asp-for="Role" class="form-select"><option value="User">User</option><option value="ViceAdmin">Vice admin</option><option value="Admin">Admin</option></select>
+        <div class="form-text">Vice admins can also create and assign tasks. Only admins manage accounts.</div>
     </div>
     <div class="form-check mb-3">
         <input asp-for="IsActive" class="form-check-input" />

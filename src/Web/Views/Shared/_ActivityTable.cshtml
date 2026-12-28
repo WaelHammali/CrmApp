@@ -1,7 +1,9 @@
+@using System.Security.Claims
 @model IEnumerable<Activity>
+@{ var me = User.FindFirstValue(ClaimTypes.NameIdentifier); }
 @if (!Model.Any())
 {
-    <div class="empty">No tasks here. Open a client to add one.</div>
+    <div class="empty">No tasks here.</div>
 }
 else
 {
@@ -14,20 +16,18 @@ else
                 <tr>
                     <td class="text-nowrap num @(a.IsOverdue ? "late" : "")">@a.DueDate.ToString("MMM d, yyyy")@(a.IsOverdue ? " (overdue)" : "")</td>
                     <td>@a.Type</td>
-                    <td><a asp-controller="Activities" asp-action="Edit" asp-route-id="@a.Id">@a.Subject</a></td>
+                    <td><a asp-controller="Activities" asp-action="Details" asp-route-id="@a.Id">@a.Subject</a>
+                        @if (a.CommentCount > 0) { <span class="text-muted small text-nowrap">@a.CommentCount @(a.CommentCount == 1 ? "comment" : "comments")</span> }</td>
                     <td><a asp-controller="Clients" asp-action="Details" asp-route-id="@a.ClientId">@a.ClientName</a></td>
                     <td>@a.AssignedName</td>
                     <td class="text-end">
                         @if (a.IsDone)
                         {
-                            <span class="tag good">Done</span>
+                            <span class="tag good">Done@(a.CompletedAt is { } at ? $" {at:MMM d}" : "")</span>
                         }
                         else
                         {
-                            <form asp-controller="Activities" asp-action="Complete" asp-route-id="@a.Id" method="post">
-                                <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
-                                <button class="btn btn-sm btn-quiet">Mark done</button>
-                            </form>
+                            <a class="btn btn-sm btn-quiet" asp-controller="Activities" asp-action="Details" asp-route-id="@a.Id">@(a.AssignedToId.ToString() == me ? "Mark done" : "Open")</a>
                         }
                     </td>
                 </tr>

@@ -1,10 +1,26 @@
 @model IEnumerable<Activity>
-@{ ViewData["Title"] = "Tasks"; var all = (bool)ViewData["All"]!; }
+@{
+    ViewData["Title"] = "Tasks";
+    var tab = (string)ViewData["Tab"]!;
+    var intro = tab switch
+    {
+        "mine" => "Tasks assigned to you. Open one to comment on it or mark it done.",
+        "all" => "What the whole team is working on. You can open any task and comment on it.",
+        _ => "Finished tasks, with the comments left on them."
+    };
+}
 <div class="page-head">
-    <div><h1>Open tasks</h1><p>To add a task, open a client. Overdue dates are shown in red.</p></div>
-    <div class="btn-group">
-        <a class="btn btn-quiet @(all ? "" : "active")" asp-action="Index">Mine</a>
-        <a class="btn btn-quiet @(all ? "active" : "")" asp-action="Index" asp-route-all="true">Everyone</a>
+    <div><h1>Tasks</h1><p>@intro</p></div>
+    <div class="actions">
+        <div class="btn-group">
+            <a class="btn btn-quiet @(tab == "mine" ? "active" : "")" asp-action="Index">Mine</a>
+            <a class="btn btn-quiet @(tab == "all" ? "active" : "")" asp-action="Index" asp-route-all="true">Everyone</a>
+            <a class="btn btn-quiet @(tab == "history" ? "active" : "")" asp-action="History">History</a>
+        </div>
+        @if (User.CanManageTasks())
+        {
+            <a class="btn btn-primary" asp-action="Create">New task</a>
+        }
     </div>
 </div>
 <section class="panel"><partial name="_ActivityTable" model="Model" /></section>

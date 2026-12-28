@@ -29,7 +29,7 @@
             </nav>
             <div class="side-user">
                 <div class="name">@User.Identity!.Name</div>
-                <div class="role text-muted small">@(User.IsInRole(Roles.Admin) ? "Administrator" : "User")</div>
+                <div class="role text-muted small">@(User.IsInRole(Roles.Admin) ? "Administrator" : User.IsInRole(Roles.ViceAdmin) ? "Vice admin" : "User")</div>
                 <div class="links">
                     <a asp-controller="Account" asp-action="ChangePassword">Password</a>
                     <form asp-controller="Account" asp-action="Logout" method="post"><button>Sign out</button></form>

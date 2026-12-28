@@ -31,4 +31,7 @@ public interface ICrmClient
     Task<Activity?> AddActivityAsync(Activity m);
     Task<Activity> UpdateActivityAsync(int id, Activity m);
     Task CompleteActivityAsync(int id);
+    Task<List<Activity>> DoneActivitiesAsync();
+    Task<List<TaskComment>> CommentsAsync(int activityId);
+    Task AddCommentAsync(int activityId, string body);
 }

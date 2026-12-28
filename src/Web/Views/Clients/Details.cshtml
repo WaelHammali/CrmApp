@@ -42,7 +42,7 @@
     }
 </section>
 <section class="panel">
-    <div class="panel-head"><h2>Tasks and history</h2><a class="btn btn-sm btn-quiet" asp-controller="Activities" asp-action="Create" asp-route-clientId="@c.Id">New task</a></div>
+    <div class="panel-head"><h2>Tasks and history</h2>@if (User.CanManageTasks()) { <a class="btn btn-sm btn-quiet" asp-controller="Activities" asp-action="Create" asp-route-clientId="@c.Id">New task</a> }</div>
     @if (!Model.Activities.Any())
     {
         <div class="empty">No tasks yet.</div>

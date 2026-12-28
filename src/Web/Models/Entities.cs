@@ -5,7 +5,16 @@ namespace CrmApp.Models;
 public static class Roles
 {
     public const string Admin = "Admin";
+    public const string ViceAdmin = "ViceAdmin";
     public const string User = "User";
+
+    // Who may create, edit and assign tasks.
+    public const string TaskManagers = Admin + "," + ViceAdmin;
+
+    public static bool CanManageTasks(this System.Security.Claims.ClaimsPrincipal user) =>
+        user.IsInRole(Admin) || user.IsInRole(ViceAdmin);
+
+    public static string Label(string role) => role == ViceAdmin ? "Vice admin" : role;
 }
 
 // User, as seen by the Web service: never carries a password hash, which stays inside Identity.Api.

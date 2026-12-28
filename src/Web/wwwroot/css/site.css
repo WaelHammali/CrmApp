@@ -155,6 +155,14 @@ a:hover { text-decoration: underline; }
 .health li + li { border-top: 1px solid var(--line); }
 .health .detail { color: var(--ink-2); font-size: .875rem; overflow-wrap: anywhere; }
 
+.prewrap { white-space: pre-wrap; overflow-wrap: anywhere; }
+.comments { list-style: none; margin: 0; padding: 0; }
+.comments li { padding: .9rem 1.15rem; }
+.comments li + li { border-top: 1px solid var(--line); }
+.comments time { color: var(--ink-2); font-size: .8438rem; margin-left: .35rem; }
+.comments p { margin: .25rem 0 0; }
+.people { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .35rem 1rem; }
+
 /* Sign-in */
 .auth { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); min-height: 100vh; background: var(--surface); }
 .auth-form { display: flex; flex-direction: column; padding: 2rem clamp(1.5rem, 6vw, 5rem); }
@@ -229,5 +237,5 @@ a:hover { text-decoration: underline; }
   .jobs, .arch .trio { grid-template-columns: 1fr; gap: 1.5rem; }
   .arch .trio { gap: .75rem; }
   .stages { grid-template-columns: 1fr 1fr; gap: 1.25rem 1rem; }
-  .roles th:not(:first-child), .roles td:not(:first-child) { width: 4.5rem; }
+  .roles th:not(:first-child), .roles td:not(:first-child) { width: 4rem; padding-inline: .25rem; }
 }

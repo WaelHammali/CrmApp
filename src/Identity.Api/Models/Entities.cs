@@ -5,6 +5,7 @@ namespace Identity.Api.Models;
 public static class Roles
 {
     public const string Admin = "Admin";
+    public const string ViceAdmin = "ViceAdmin";
     public const string User = "User";
 }
 
@@ -37,13 +38,13 @@ public record CreateUserRequest(
     [property: Required, StringLength(100)] string FullName,
     [property: Required, EmailAddress, StringLength(150)] string Email,
     [property: Required, StringLength(100, MinimumLength = 8)] string Password,
-    [property: Required, RegularExpression("Admin|User")] string Role,
+    [property: Required, RegularExpression("Admin|ViceAdmin|User")] string Role,
     bool IsActive);
 
 public record UpdateUserRequest(
     [property: Required, StringLength(100)] string FullName,
     [property: Required, EmailAddress, StringLength(150)] string Email,
-    [property: Required, RegularExpression("Admin|User")] string Role,
+    [property: Required, RegularExpression("Admin|ViceAdmin|User")] string Role,
     bool IsActive,
     string? NewPassword);
 
